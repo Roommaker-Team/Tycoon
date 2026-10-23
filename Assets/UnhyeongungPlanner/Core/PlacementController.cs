@@ -1,0 +1,549 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace Unhyeongung.Placement
+{
+    public sealed class PlacementController : MonoBehaviour
+    {
+        public Camera WorldCamera;
+        public FurnitureDefinition[] Catalogue = Array.Empty<FurnitureDefinition>();
+        public PlacementTarget[] Targets = Array.Empty<PlacementTarget>();
+        public Material PreviewMaterial;
+        public Material TargetMaterial;
+        public LayerMask SurfaceMask = ~0;
+        public LayerMask ObstacleMask = ~0;
+        [Tooltip("Provisional collision validation; a game-design decision, not a historical rule.")]
+        public bool CheckCollisions = true;
+        [Range(0, 89)] public float MaximumSurfaceSlope = 35;
+        [Min(0.1f)] public float RotationStep = 15;
+        public bool ShowTargets = true;
+        public Transform FurnitureParent;
+
+        public FurnitureDefinition SelectedDefinition { get; private set; }
+        public FurnitureInstance Preview { get; private set; }
+        public List<FurnitureInstance> PlacedInstances = new List<FurnitureInstance>();
+        public event Action Changed;
+        public string Status { get; private set; } = "가구를 선택해 배치를 시작하세요.";
+        public float Completion { get; private set; }
+        public int CompletedTargets { get; private set; }
+        public int ApprovedTargetCount { get; private set; }
+        public double CompletedWeight { get; private set; }
+        public double ApprovedTargetWeight { get; private set; }
+        public bool CanPlace { get; private set; }
+        public bool IsMovingExisting => Preview != null && movingExisting;
+
+        readonly Dictionary<Renderer, Material[]> originalMaterials = new Dictionary<Renderer, Material[]>();
+        readonly Dictionary<Renderer, bool> originalVisibility = new Dictionary<Renderer, bool>();
+        readonly Dictionary<Collider, bool> originalColliders = new Dictionary<Collider, bool>();
+        readonly Dictionary<Rigidbody, bool> originalKinematic = new Dictionary<Rigidbody, bool>();
+        readonly HashSet<PlacementTarget> completed = new HashSet<PlacementTarget>();
+        readonly List<GameObject> highlights = new List<GameObject>();
+        readonly List<RaycastResult> uiRaycasts = new List<RaycastResult>();
+        PointerEventData uiPointer;
+        EventSystem uiEventSystem;
+        Material runtimePreviewMaterial;
+        Vector3 originalPosition;
+        Quaternion originalRotation;
+        Bounds previewLocalBounds;
+        bool movingExisting;
+        bool hasSurface;
+        bool highlightSetting;
+
+        void Start()
+        {
+            if (WorldCamera == null) WorldCamera = Camera.main;
+            highlightSetting = ShowTargets;
+            RefreshEvaluation();
+        }
+
+        void Update()
+        {
+            if (highlightSetting != ShowTargets)
+            {
+                highlightSetting = ShowTargets;
+                RebuildHighlights();
+            }
+            var keyboard = Keyboard.current;
+            if (keyboard != null && !IsTypingInUI())
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) Cancel();
+                if (Preview != null && keyboard.qKey.wasPressedThisFrame) Rotate(-RotationStep);
+                if (Preview != null && keyboard.eKey.wasPressedThisFrame) Rotate(RotationStep);
+                if (Preview != null && keyboard.deleteKey.wasPressedThisFrame) DeleteSelected();
+            }
+            var mouse = Mouse.current;
+            if (mouse == null || WorldCamera == null) return;
+            Vector2 pointerPosition = mouse.position.ReadValue();
+            if (PointerOverUI(pointerPosition)) return;
+            Ray ray = WorldCamera.ScreenPointToRay(pointerPosition);
+            if (Preview != null)
+            {
+                MovePreviewToSurface(ray);
+                if (mouse.leftButton.wasPressedThisFrame) Confirm();
+            }
+            else if (mouse.leftButton.wasPressedThisFrame)
+            {
+                var instance = PickPlacedFurniture(ray);
+                if (instance != null) BeginMove(instance);
+            }
+        }
+
+        bool PointerOverUI(Vector2 position)
+        {
+            var current = EventSystem.current;
+            if (current == null) return false;
+            if (uiPointer == null || uiEventSystem != current)
+            {
+                uiEventSystem = current;
+                uiPointer = new PointerEventData(current);
+            }
+            uiPointer.Reset();
+            uiPointer.position = position;
+            uiRaycasts.Clear();
+            current.RaycastAll(uiPointer, uiRaycasts);
+            // IsPointerOverGameObject can still describe the previous frame when this Update
+            // runs before EventSystem.Update. Query the current click position directly instead.
+            foreach (var hit in uiRaycasts)
+                if (hit.module is UnityEngine.UI.GraphicRaycaster) return true;
+            return false;
+        }
+
+        FurnitureInstance PickPlacedFurniture(Ray ray)
+        {
+            var hits = Physics.RaycastAll(ray, 1000, ~0, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            var groups = FindObjectsByType<BuildingVisibility>();
+            foreach (var hit in hits)
+            {
+                bool hiddenBuildingPart = false;
+                foreach (var group in groups)
+                {
+                    if (!group.isActiveAndEnabled) continue;
+                    if ((!group.RoofVisible && group.RoofColliders != null &&
+                         Array.IndexOf(group.RoofColliders, hit.collider) >= 0) ||
+                        (!group.WallsVisible && group.WallColliders != null &&
+                         Array.IndexOf(group.WallColliders, hit.collider) >= 0))
+                    {
+                        hiddenBuildingPart = true;
+                        break;
+                    }
+                }
+                // Hiding the roof/walls must permit selection through those visual groups,
+                // even when their physical colliders are intentionally retained for placement validation.
+                if (hiddenBuildingPart) continue;
+                var instance = hit.collider.GetComponentInParent<FurnitureInstance>();
+                return instance != null && PlacedInstances.Contains(instance) ? instance : null;
+            }
+            return null;
+        }
+
+        static bool IsTypingInUI()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected == null) return false;
+            var tmpInput = selected.GetComponentInParent<TMPro.TMP_InputField>();
+            if (tmpInput != null && tmpInput.isFocused) return true;
+            var legacyInput = selected.GetComponentInParent<UnityEngine.UI.InputField>();
+            return legacyInput != null && legacyInput.isFocused;
+        }
+
+        public void SelectFurniture(FurnitureDefinition definition)
+        {
+            Cancel();
+            if (definition == null || definition.Prefab == null)
+            {
+                SetStatus("이 항목에는 배치할 프리팹이 연결되지 않았습니다.");
+                return;
+            }
+            SelectedDefinition = definition;
+            var root = Instantiate(definition.Prefab, FurnitureParent);
+            root.name = definition.DisplayName + " · 배치 중";
+            Preview = root.GetComponent<FurnitureInstance>();
+            if (Preview == null) Preview = root.AddComponent<FurnitureInstance>();
+            Preview.Definition = definition;
+            movingExisting = false;
+            PreparePreview();
+            // A newly selected object exists immediately, but is hidden until a valid surface ray is available.
+            SetPreviewVisible(false);
+            SetStatus("바닥 위로 마우스를 이동하세요. Q / E 회전 · 클릭 배치 · Esc 취소");
+            RebuildHighlights();
+            Changed?.Invoke();
+        }
+
+        public void BeginMove(FurnitureInstance instance)
+        {
+            if (instance == null || instance.IsPreview || !PlacedInstances.Contains(instance)) return;
+            Cancel();
+            Preview = instance;
+            SelectedDefinition = instance.Definition;
+            originalPosition = instance.transform.position;
+            originalRotation = instance.transform.rotation;
+            movingExisting = true;
+            PreparePreview();
+            RefreshEvaluation();
+            SetStatus("가구 이동 중 · Q / E 회전 · 클릭 배치 · Esc 원래 위치");
+        }
+
+        void PreparePreview()
+        {
+            Preview.IsPreview = true;
+            hasSurface = false;
+            CanPlace = false;
+            originalMaterials.Clear();
+            originalVisibility.Clear();
+            originalColliders.Clear();
+            originalKinematic.Clear();
+            previewLocalBounds = CalculateLocalBounds(Preview.transform, Preview.Definition);
+            foreach (var collider in Preview.GetComponentsInChildren<Collider>(true))
+            {
+                originalColliders[collider] = collider.enabled;
+                collider.enabled = false;
+            }
+            foreach (var body in Preview.GetComponentsInChildren<Rigidbody>(true))
+            {
+                originalKinematic[body] = body.isKinematic;
+                body.isKinematic = true;
+            }
+            if (PreviewMaterial != null) runtimePreviewMaterial = new Material(PreviewMaterial);
+            foreach (var renderer in Preview.GetComponentsInChildren<Renderer>(true))
+            {
+                originalMaterials[renderer] = renderer.sharedMaterials;
+                originalVisibility[renderer] = renderer.forceRenderingOff;
+                if (runtimePreviewMaterial == null) continue;
+                var materials = new Material[renderer.sharedMaterials.Length];
+                for (int i = 0; i < materials.Length; ++i) materials[i] = runtimePreviewMaterial;
+                renderer.sharedMaterials = materials;
+            }
+        }
+
+        public bool MovePreviewToSurface(Ray ray)
+        {
+            if (Preview == null) return false;
+            var hits = Physics.RaycastAll(ray, 1000, SurfaceMask, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (var hit in hits)
+            {
+                var surface = hit.collider.GetComponentInParent<PlacementSurface>();
+                if (surface == null || !surface.AcceptPlacement) continue;
+                if (Vector3.Angle(Vector3.up, hit.normal) > MaximumSurfaceSlope) continue;
+                if (hit.collider.GetComponentInParent<FurnitureInstance>() != null) continue;
+                Vector3 baseOffset = Vector3.Scale(SelectedDefinition.PivotToBase, Preview.transform.lossyScale);
+                Preview.transform.position = hit.point - Preview.transform.rotation * baseOffset;
+                hasSurface = true;
+                SetPreviewVisible(true);
+                ValidatePreview();
+                return true;
+            }
+            hasSurface = false;
+            CanPlace = false;
+            SetPreviewVisible(false);
+            SetStatus("배치 가능한 바닥을 가리켜 주세요.");
+            return false;
+        }
+
+        public void Rotate(float degrees)
+        {
+            if (Preview == null) return;
+            Vector3 contact = Preview.transform.TransformPoint(SelectedDefinition.PivotToBase);
+            Preview.transform.Rotate(Vector3.up, degrees, Space.World);
+            Preview.transform.position += contact - Preview.transform.TransformPoint(SelectedDefinition.PivotToBase);
+            if (hasSurface) ValidatePreview();
+            Changed?.Invoke();
+        }
+
+        void ValidatePreview()
+        {
+            CanPlace = Preview != null && hasSurface;
+            if (!CanPlace) return;
+            Physics.SyncTransforms();
+            if (CheckCollisions)
+            {
+                var root = Preview.transform;
+                Vector3 scaled = Vector3.Scale(previewLocalBounds.extents, Abs(root.lossyScale));
+                // A small inset avoids numerical contact at a floor or an adjoining object counting as penetration.
+                Vector3 halfExtents = Vector3.Max(scaled - Vector3.one * 0.008f, Vector3.one * 0.001f);
+                var overlaps = Physics.OverlapBox(root.TransformPoint(previewLocalBounds.center), halfExtents,
+                    root.rotation, ObstacleMask, QueryTriggerInteraction.Ignore);
+                foreach (var other in overlaps)
+                {
+                    if (other.transform.IsChildOf(root)) continue;
+                    if (other.GetComponentInParent<PlacementTarget>() != null) continue;
+                    if (other.GetComponentInParent<PlacementSurface>() != null &&
+                        other.GetComponentInParent<FurnitureInstance>() == null) continue;
+                    CanPlace = false;
+                    break;
+                }
+            }
+            if (runtimePreviewMaterial != null)
+            {
+                var color = CanPlace ? new Color(0.2f, 0.88f, 0.68f, 0.65f) : new Color(0.95f, 0.3f, 0.26f, 0.65f);
+                if (runtimePreviewMaterial.HasProperty("_BaseColor")) runtimePreviewMaterial.SetColor("_BaseColor", color);
+                if (runtimePreviewMaterial.HasProperty("_Color")) runtimePreviewMaterial.SetColor("_Color", color);
+            }
+            SetStatus(CanPlace ? "클릭하여 배치 · Q / E 회전 · Esc 취소" : "다른 물체와 겹칩니다. 위치를 조정하세요.");
+        }
+
+        public bool Confirm()
+        {
+            if (Preview == null || !hasSurface) return false;
+            ValidatePreview();
+            if (!CanPlace) return false;
+            var committed = Preview;
+            RestorePreview();
+            committed.IsPreview = false;
+            committed.name = committed.Definition.DisplayName;
+            if (!PlacedInstances.Contains(committed)) PlacedInstances.Add(committed);
+            // Art-only prefabs still need a pick/collision shape after placement.
+            if (committed.GetComponentsInChildren<Collider>().Length == 0)
+            {
+                var collider = committed.gameObject.AddComponent<BoxCollider>();
+                collider.center = previewLocalBounds.center;
+                collider.size = previewLocalBounds.size;
+            }
+            Preview = null;
+            SelectedDefinition = null;
+            movingExisting = false;
+            hasSurface = false;
+            CanPlace = false;
+            RefreshEvaluation();
+            SetStatus(ApprovedTargetCount == 0
+                ? "배치했습니다. 설정된 배치 목표가 아직 없습니다."
+                : "배치했습니다. 가중 완성도 " + (Completion * 100f).ToString("0.#") +
+                  "% · 맞춘 목표 " + CompletedTargets + " / " + ApprovedTargetCount + "개");
+            return true;
+        }
+
+        public void Cancel()
+        {
+            if (Preview != null)
+            {
+                var oldPreview = Preview;
+                RestorePreview();
+                if (movingExisting)
+                {
+                    oldPreview.transform.SetPositionAndRotation(originalPosition, originalRotation);
+                    oldPreview.IsPreview = false;
+                }
+                else
+                {
+                    // Destroy is deferred until the end of the frame; stop its restored colliders immediately.
+                    oldPreview.gameObject.SetActive(false);
+                    Destroy(oldPreview.gameObject);
+                }
+            }
+            Preview = null;
+            SelectedDefinition = null;
+            movingExisting = false;
+            hasSurface = false;
+            CanPlace = false;
+            RefreshEvaluation();
+            SetStatus("가구를 선택해 배치를 시작하세요.");
+        }
+
+        public void DeleteSelected()
+        {
+            if (Preview == null) return;
+            var removed = Preview;
+            RestorePreview();
+            PlacedInstances.Remove(removed);
+            Preview = null;
+            SelectedDefinition = null;
+            movingExisting = false;
+            hasSurface = false;
+            CanPlace = false;
+            removed.gameObject.SetActive(false);
+            Destroy(removed.gameObject);
+            RefreshEvaluation();
+            SetStatus("선택한 가구를 제거했습니다.");
+        }
+
+        void RestorePreview()
+        {
+            SetPreviewVisible(true);
+            foreach (var item in originalMaterials) if (item.Key != null) item.Key.sharedMaterials = item.Value;
+            foreach (var item in originalVisibility) if (item.Key != null) item.Key.forceRenderingOff = item.Value;
+            foreach (var item in originalColliders) if (item.Key != null) item.Key.enabled = item.Value;
+            foreach (var item in originalKinematic) if (item.Key != null) item.Key.isKinematic = item.Value;
+            originalMaterials.Clear();
+            originalVisibility.Clear();
+            originalColliders.Clear();
+            originalKinematic.Clear();
+            if (runtimePreviewMaterial != null) Destroy(runtimePreviewMaterial);
+            runtimePreviewMaterial = null;
+        }
+
+        void SetPreviewVisible(bool visible)
+        {
+            foreach (var renderer in originalMaterials.Keys) if (renderer != null) renderer.forceRenderingOff = !visible;
+        }
+
+        public bool IsCompleted(PlacementTarget target) => completed.Contains(target);
+
+        public void RefreshEvaluation()
+        {
+            PlacedInstances.RemoveAll(instance => instance == null);
+            completed.Clear();
+            var validTargets = new List<PlacementTarget>();
+            var targetOrder = new Dictionary<PlacementTarget, int>();
+            if (Targets != null)
+                foreach (var target in Targets)
+                    if (target != null && target.IsScorable && !targetOrder.ContainsKey(target))
+                    {
+                        targetOrder.Add(target, validTargets.Count);
+                        validTargets.Add(target);
+                    }
+            validTargets.Sort((a, b) =>
+            {
+                int weightOrder = b.Weight.CompareTo(a.Weight);
+                return weightOrder != 0 ? weightOrder : targetOrder[a].CompareTo(targetOrder[b]);
+            });
+            ApprovedTargetCount = validTargets.Count;
+            ApprovedTargetWeight = 0;
+            CompletedWeight = 0;
+            var instances = new List<FurnitureInstance>();
+            var uniqueInstances = new HashSet<FurnitureInstance>();
+            foreach (var instance in PlacedInstances)
+                if (!instance.IsPreview && uniqueInstances.Add(instance)) instances.Add(instance);
+            // Matchable target subsets form a transversal matroid. Greedy by descending target
+            // weight, accepting only when an augmenting path preserves all earlier targets,
+            // therefore finds a maximum-weight feasible set, including overlapping tolerances.
+            // Deduplicate graph vertices so repeated list entries cannot multiply one object.
+            int[] owner = new int[instances.Count];
+            for (int i = 0; i < owner.Length; ++i) owner[i] = -1;
+            for (int t = 0; t < validTargets.Count; ++t)
+            {
+                ApprovedTargetWeight += validTargets[t].Weight;
+                if (MatchTarget(t, validTargets, instances, owner, new bool[instances.Count]))
+                    completed.Add(validTargets[t]);
+            }
+            // Sum in the same target order as the denominator. Float weights accumulate in
+            // double so even several float.MaxValue weights retain finite totals.
+            foreach (var target in validTargets)
+                if (completed.Contains(target)) CompletedWeight += target.Weight;
+            CompletedTargets = completed.Count;
+            Completion = ApprovedTargetWeight == 0 ? 0 : (float)(CompletedWeight / ApprovedTargetWeight);
+            RebuildHighlights();
+            Changed?.Invoke();
+        }
+
+        bool MatchTarget(int targetIndex, List<PlacementTarget> targets, List<FurnitureInstance> instances,
+            int[] owner, bool[] seen)
+        {
+            for (int i = 0; i < instances.Count; ++i)
+            {
+                if (seen[i] || !targets[targetIndex].Matches(instances[i])) continue;
+                seen[i] = true;
+                if (owner[i] >= 0 && !MatchTarget(owner[i], targets, instances, owner, seen)) continue;
+                owner[i] = targetIndex;
+                return true;
+            }
+            return false;
+        }
+
+        void RebuildHighlights()
+        {
+            foreach (var highlight in highlights) if (highlight != null) Destroy(highlight);
+            highlights.Clear();
+            if (!ShowTargets || TargetMaterial == null || Targets == null) return;
+            foreach (var target in Targets)
+            {
+                if (target == null || !target.IsScorable || completed.Contains(target)) continue;
+                if (SelectedDefinition != null && target.Furniture != SelectedDefinition) continue;
+                var marker = new GameObject("목표 · " + target.Furniture.DisplayName);
+                marker.hideFlags = HideFlags.DontSave;
+                marker.transform.SetParent(target.transform, false);
+                Vector3 prefabScale = target.Furniture.Prefab != null ? target.Furniture.Prefab.transform.localScale : Vector3.one;
+                Vector3 size = Vector3.Scale(target.Furniture.Footprint, Abs(prefabScale));
+                Vector3 origin = Vector3.Scale(target.Furniture.PivotToBase, prefabScale) + Vector3.up * 0.025f;
+                float x = Mathf.Max(0.05f, size.x * 0.5f);
+                float z = Mathf.Max(0.05f, size.z * 0.5f);
+                AddLine(marker.transform, "Footprint", new[] {
+                    origin + new Vector3(-x,0,-z), origin + new Vector3(x,0,-z),
+                    origin + new Vector3(x,0,z), origin + new Vector3(-x,0,z), origin + new Vector3(-x,0,-z)
+                });
+                float arrowLength = Mathf.Clamp(size.z * 0.65f, 0.22f, 1.0f);
+                AddLine(marker.transform, "Direction", new[] {
+                    origin, origin + Vector3.forward * arrowLength,
+                    origin + new Vector3(-0.12f,0,arrowLength-0.16f),
+                    origin + Vector3.forward * arrowLength,
+                    origin + new Vector3(0.12f,0,arrowLength-0.16f)
+                });
+                highlights.Add(marker);
+            }
+        }
+
+        void AddLine(Transform parent, string name, Vector3[] points)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.sharedMaterial = TargetMaterial;
+            line.widthMultiplier = 0.025f;
+            line.numCapVertices = 3;
+            line.numCornerVertices = 3;
+            line.positionCount = points.Length;
+            line.SetPositions(points);
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+        }
+
+        void SetStatus(string status)
+        {
+            if (Status == status) return;
+            Status = status;
+            Changed?.Invoke();
+        }
+
+        void OnDestroy()
+        {
+            foreach (var highlight in highlights) if (highlight != null) Destroy(highlight);
+            if (runtimePreviewMaterial != null) Destroy(runtimePreviewMaterial);
+        }
+
+        static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
+
+        public static Bounds CalculateLocalBounds(Transform root, FurnitureDefinition definition)
+        {
+            var bounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool initialized = false;
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                Bounds source;
+                Matrix4x4 matrix;
+                if (renderer is SkinnedMeshRenderer skinned)
+                {
+                    source = skinned.localBounds;
+                    matrix = root.worldToLocalMatrix * renderer.localToWorldMatrix;
+                }
+                else if (renderer.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh != null)
+                {
+                    source = filter.sharedMesh.bounds;
+                    matrix = root.worldToLocalMatrix * renderer.localToWorldMatrix;
+                }
+                else
+                {
+                    source = renderer.bounds;
+                    matrix = root.worldToLocalMatrix;
+                }
+                for (int i = 0; i < 8; ++i)
+                {
+                    Vector3 sign = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                    Vector3 point = matrix.MultiplyPoint3x4(source.center + Vector3.Scale(source.extents, sign));
+                    if (!initialized) { bounds = new Bounds(point, Vector3.zero); initialized = true; }
+                    else bounds.Encapsulate(point);
+                }
+            }
+            if (!initialized)
+            {
+                Vector3 size = definition != null ? Vector3.Max(Abs(definition.Footprint), Vector3.one * 0.01f) : Vector3.one;
+                Vector3 basePoint = definition != null ? definition.PivotToBase : Vector3.zero;
+                bounds = new Bounds(basePoint + Vector3.up * size.y * 0.5f, size);
+            }
+            return bounds;
+        }
+    }
+}

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd18e47f34341f54d834d77eb3e2ffd9, type: 3}
+  m_Name: SM_BookCabinet224
+  m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.FurnitureDefinition
+  Id: SM_BookCabinet224
+  DisplayName: "\uCC45\uC7A5 224"
+  Category: "\uAC00\uAD6C"
+  Provenance: "\uC6D0\uBCF8: Assets/UnhyeongungCollect/Scenes/Demo.unity :: Model/SM_BookCabinet224\n\uAD6C\uC131: \uC800\uC791\uC790 Demo\uC758 \uC644\uC804\uD55C \uBD80\uBAA8-\uC790\uC2DD \uC870\uB9BD\uC744 \uBCF5\uC81C\uD568.\n\uD45C\uC2DC\uBA85: \uC601\uBB38 \uD30C\uC77C \uC2DD\uBCC4\uC790\uC758 \uBC88\uC5ED \uD6C4\uBCF4\uC774\uBA70 \uACF5\uC2DD \uD55C\uAD6D\uC5B4 \uC720\uBB3C \uBA85\uCE6D\uC774 \uC544\uB2D8. \uC22B\uC790\uB294 \uC6D0\uBCF8 \uC2DD\uBCC4\uC790\uC758 variant \uAD6C\uBD84\uAC12\uC774\uBA70 \uC758\uBBF8\uB294 \uBBF8\uD655\uC778.\n\uBD84\uB958: \uC218\uB0A9\uAC00\uAD6C \u2192 \uAC00\uAD6C (\uD0D0\uC0C9\uC6A9 UI \uBD84\uB958; \uACE0\uC99D \uBD84\uB958 \uC544\uB2D8).\n\uBC30\uCE58: \uD45C\uBCF8 \uC52C\uC758 \uC6D4\uB4DC \uC88C\uD45C\uB294 \uC81C\uAC70\uD568. \uC2E4\uC81C \uC6B4\uD604\uAD81 \uC815\uB2F5 \uC704\uCE58\xB7\uBC29\uD5A5\uC744 \uC8FC\uC7A5\uD558\uC9C0 \uC54A\uC74C.\n\uC6D0\uBCF8 \uBD80\uD488: Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_body.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door01.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door02.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door03.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door04.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door05.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door06.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door07.prefab, Assets/UnhyeongungCollect/Prefabs/SM_BookCabinet224_door08.prefab"
+  Prefab: {fileID: 7936717154213415450, guid: 2da760c833806bd4ba13d2e55398e0ad, type: 3}
+  Footprint: {x: 1.2929742, y: 2.1429298, z: 0.5684218}
+  PivotToBase: {x: 0, y: 0, z: 0}
+  Icon: {fileID: 21300000, guid: 0e6fc02de5079fb45995343ab0b9c292, type: 3}
