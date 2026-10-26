@@ -29,7 +29,7 @@ namespace Unhyeongung.Placement
         [Min(0f)] public float OrbitSensitivity = 0.2f;
         [Min(0f)] public float PanSensitivity = 1f;
         [Min(0f)] public float ZoomSensitivity = 0.18f;
-        public bool EnableKeyboardPan;
+        public bool EnableKeyboardPan = true;
         [Min(0f)] public float KeyboardPanSpeed = 8f;
 
         private Camera _camera;
@@ -118,7 +118,7 @@ namespace Unhyeongung.Placement
             }
 
             Keyboard keyboard = Keyboard.current;
-            if (EnableKeyboardPan && keyboard != null && !pointerOverUi && !TextInputHasFocus())
+            if (EnableKeyboardPan && keyboard != null && !TextInputHasFocus())
             {
                 float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
                 float z = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);

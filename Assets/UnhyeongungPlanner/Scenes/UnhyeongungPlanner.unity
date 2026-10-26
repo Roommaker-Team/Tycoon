@@ -73786,7 +73786,7 @@ MonoBehaviour:
   OrbitSensitivity: 0.2
   PanSensitivity: 1
   ZoomSensitivity: 0.18
-  EnableKeyboardPan: 0
+  EnableKeyboardPan: 1
   KeyboardPanSpeed: 8
 --- !u!20 &575959297
 Camera:

@@ -17,15 +17,17 @@ namespace Unhyeongung.Placement
         public OrbitCameraController Orbit;
         [TextArea] public string SourceStatus = "공개 전시 자료를 참고한 게임용 배치입니다.";
 
-        readonly Color paper = new Color(0.965f, 0.950f, 0.910f);
-        readonly Color white = new Color(1f, 0.993f, 0.973f);
-        readonly Color navy = new Color(0.102f, 0.176f, 0.196f);
-        readonly Color muted = new Color(0.36f, 0.41f, 0.40f);
-        readonly Color teal = new Color(0.12f, 0.40f, 0.37f);
-        readonly Color line = new Color(0.83f, 0.84f, 0.79f);
+        // Keep transparency on backgrounds only so labels remain legible over the scene.
+        readonly Color panelTint = new Color(0.018f, 0.022f, 0.026f, 0.62f);
+        readonly Color surfaceTint = new Color(0.10f, 0.11f, 0.12f, 0.42f);
+        readonly Color textPrimary = new Color(0.96f, 0.97f, 0.98f, 1f);
+        readonly Color textSecondary = new Color(0.76f, 0.79f, 0.81f, 1f);
+        readonly Color accent = new Color(0.62f, 0.85f, 0.79f, 1f);
+        readonly Color line = new Color(1f, 1f, 1f, 0.16f);
+        readonly Color selectedTint = new Color(0.18f, 0.34f, 0.30f, 0.58f);
 
         RectTransform root, catalogueContent, targetContent;
-        TMP_Text catalogueCount, emptyCatalogue, completionText, progressDetail, evidenceText;
+        TMP_Text catalogueCount, emptyCatalogue, completionText, progressDetail;
         TMP_Text statusText, selectionText, sourceText, roofText, wallText, targetToggleText;
         UnityEngine.UI.Image progressFill;
         UnityEngine.UI.Button roofButton, wallButton, rotateLeft, rotateRight, confirm, cancel, delete;
@@ -35,6 +37,7 @@ namespace Unhyeongung.Placement
         readonly List<TargetRow> targetRows = new List<TargetRow>();
         readonly List<UnityEngine.UI.Button> filters = new List<UnityEngine.UI.Button>();
         string category = "전체";
+        string searchQuery = "";
         bool built;
 
         sealed class Card
@@ -51,7 +54,7 @@ namespace Unhyeongung.Placement
             public GameObject Root;
             public UnityEngine.UI.Button Button;
             public TMP_Text Name;
-            public TMP_Text State;
+            public UnityEngine.UI.Image Background;
             public UnityEngine.UI.Image Accent;
         }
 
@@ -112,10 +115,8 @@ namespace Unhyeongung.Placement
             scaler.matchWidthOrHeight = 0.5f;
             root.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
 
-            var header = Panel("Header", root, paper, true);
+            var header = Rect("HeaderButtons", root);
             Stretch(header, new Vector2(0, 1), Vector2.one, new Vector2(0, -88), Vector2.zero);
-            Label(header, "HERITAGE / SPATIAL STUDY", 15, teal, new Vector2(28, -10), new Vector2(420, 26));
-            Label(header, "운현궁  |  공간을 채우다", 28, navy, new Vector2(28, -32), new Vector2(530, 50), FontStyles.Bold);
             var roof = Button(header, "지붕 표시", () => { if (Visibility != null) Visibility.SetRoofVisible(!Visibility.RoofVisible); }, false);
             AnchorRight(roof.GetComponent<RectTransform>(), -430, -24, 120, 40);
             roofButton = roof; roofText = roof.GetComponentInChildren<TMP_Text>();
@@ -128,10 +129,10 @@ namespace Unhyeongung.Placement
             var reset = Button(header, "시점 초기화", () => { if (Orbit != null) Orbit.ResetView(); }, true);
             AnchorRight(reset.GetComponent<RectTransform>(), -28, -24, 132, 40);
 
-            var left = Panel("CataloguePanel", root, paper, true);
-            Stretch(left, new Vector2(0, 0), new Vector2(0, 1), new Vector2(24, 222), new Vector2(304, -112));
-            Label(left, "배치할 물건", 24, navy, new Vector2(20, -15), new Vector2(240, 46), FontStyles.Bold);
-            catalogueCount = Label(left, "", 18, muted, new Vector2(20, -61), new Vector2(240, 34));
+            var left = Panel("CataloguePanel", root, panelTint, true);
+            Stretch(left, new Vector2(0, 0), new Vector2(0, 1), new Vector2(24, 222), new Vector2(304, -24));
+            Label(left, "배치할 물건", 24, textPrimary, new Vector2(20, -15), new Vector2(240, 46), FontStyles.Bold);
+            catalogueCount = Label(left, "", 18, textSecondary, new Vector2(20, -61), new Vector2(240, 34));
             string[] names = { "전체", "가구", "소품" };
             for (int i = 0; i < names.Length; ++i)
             {
@@ -140,42 +141,36 @@ namespace Unhyeongung.Placement
                 Top(filter.GetComponent<RectTransform>(), 20 + i * 80, -105, 72, 40);
                 filters.Add(filter);
             }
-            catalogueContent = Scroll(left, "Catalogue", new Vector2(14, 18), new Vector2(-14, -162));
-            emptyCatalogue = Text(catalogueContent, "아직 배치할 물건이 없습니다.\n\n가구와 소품 프리팹을 가져오면\n이곳에서 선택할 수 있습니다.", 19, muted);
+            BuildSearchField(left);
+            catalogueContent = Scroll(left, "Catalogue", new Vector2(14, 18), new Vector2(-14, -214));
+            emptyCatalogue = Text(catalogueContent, "아직 배치할 물건이 없습니다.\n\n가구와 소품 프리팹을 가져오면\n이곳에서 선택할 수 있습니다.", 19, textSecondary);
             PreferredHeight(emptyCatalogue.gameObject, 270);
             emptyCatalogue.alignment = TextAlignmentOptions.TopLeft;
             emptyCatalogue.margin = new Vector4(10, 16, 10, 0);
 
-            var right = Panel("ProgressPanel", root, paper, true);
+            var right = Panel("ProgressPanel", root, panelTint, true);
             Stretch(right, new Vector2(1, 0), Vector2.one, new Vector2(-264, 222), new Vector2(-24, -112));
-            Label(right, "배치 완성도", 22, navy, new Vector2(20, -15), new Vector2(200, 44), FontStyles.Bold);
-            completionText = Label(right, "—", 49, teal, new Vector2(20, -56), new Vector2(200, 98), FontStyles.Bold);
+            Label(right, "배치 완성도", 22, textPrimary, new Vector2(20, -15), new Vector2(200, 44), FontStyles.Bold);
+            completionText = Label(right, "—", 49, accent, new Vector2(20, -56), new Vector2(200, 98), FontStyles.Bold);
             var track = Panel("ProgressTrack", right, line, false);
             Top(track, 20, -160, 200, 6);
-            progressFill = Image(Rect("ProgressFill", track), teal);
+            progressFill = Image(Rect("ProgressFill", track), accent);
             Stretch(progressFill.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             progressFill.type = UnityEngine.UI.Image.Type.Simple;
-            progressDetail = Label(right, "목표 배치 검토 중", 18, muted, new Vector2(20, -178), new Vector2(200, 36));
-            evidenceText = Label(right, "", 18, muted, new Vector2(20, -225), new Vector2(200, 132));
-            evidenceText.alignment = TextAlignmentOptions.TopLeft;
-            Label(right, "목표 목록", 19, navy, new Vector2(20, -370), new Vector2(200, 36), FontStyles.Bold);
-            targetContent = Scroll(right, "Targets", new Vector2(14, 18), new Vector2(-14, -420));
+            progressDetail = Label(right, "목표 배치 검토 중", 18, textSecondary, new Vector2(20, -178), new Vector2(200, 36));
+            Label(right, "목표 목록", 19, textPrimary, new Vector2(20, -220), new Vector2(200, 36), FontStyles.Bold);
+            targetContent = Scroll(right, "Targets", new Vector2(14, 18), new Vector2(-14, -270));
 
-            var chip = Panel("ViewMode", root, new Color(navy.r, navy.g, navy.b, 0.93f), false);
-            Top(chip, 328, -112, 250, 42);
-            var viewLabel = Text(chip, "건물 중심  /  자유 시점", 18, paper);
-            Fill(viewLabel.rectTransform, 12, 0);
-
-            var footer = Panel("PlacementDock", root, paper, true);
+            var footer = Panel("PlacementDock", root, panelTint, true);
             Stretch(footer, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 198));
             var footerLine = Panel("Divider", footer, line, false);
             Stretch(footerLine, new Vector2(0, 1), Vector2.one, new Vector2(24, -1), new Vector2(-24, 0));
-            selectionText = Label(footer, "물건을 선택해 시작하세요", 24, navy, new Vector2(28, -12), new Vector2(700, 46), FontStyles.Bold);
-            statusText = Label(footer, "", 19, muted, new Vector2(28, -61), new Vector2(1516, 34));
-            sourceText = Label(footer, "", 18, muted, new Vector2(28, -98), new Vector2(1516, 32));
-            Label(footer, "우클릭 회전  ·  가운데 버튼 이동  ·  휠 확대  |  Q / E 가구 회전  ·  Esc 취소", 18, navy,
+            selectionText = Label(footer, "물건을 선택해 시작하세요", 24, textPrimary, new Vector2(28, -12), new Vector2(700, 46), FontStyles.Bold);
+            statusText = Label(footer, "", 19, textSecondary, new Vector2(28, -61), new Vector2(1516, 34));
+            sourceText = Label(footer, "", 18, textSecondary, new Vector2(28, -98), new Vector2(1516, 32));
+            Label(footer, "WASD / 가운데 버튼 이동  ·  우클릭 회전  ·  휠 확대  |  Q / E 가구 회전  ·  Esc 취소", 18, textPrimary,
                 new Vector2(28, -132), new Vector2(1516, 32));
-            var credit = Text(footer, "3D 에셋 · 국가유산청 / KOREA HERITAGE SERVICE", 18, muted);
+            var credit = Text(footer, "3D 에셋 · 국가유산청 / KOREA HERITAGE SERVICE", 18, textSecondary);
             AnchorRight(credit.rectTransform, -28, -165, 650, 30);
             credit.alignment = TextAlignmentOptions.Right;
             rotateLeft = Button(footer, "왼쪽 회전", () => { if (Controller != null) Controller.Rotate(-Controller.RotationStep); }, false);
@@ -210,23 +205,19 @@ namespace Unhyeongung.Placement
             Set(completionText, approved > 0 ? Mathf.RoundToInt(Controller.Completion * 100f) + "%" : "—");
             Set(progressDetail, approved > 0 ? "완료 가구 " + complete + " / " + approved + "개" : "배치 목표 설정 대기");
             progressFill.rectTransform.anchorMax = new Vector2(approved > 0 ? Mathf.Clamp01(Controller.Completion) : 0f, 1f);
-            Set(evidenceText, approved > 0 ? "가구별 중요도를 반영해\n완성도를 계산합니다.\n목표를 눌러 선택한 뒤\n위치와 방향을 맞춰 주세요." : "참고 자료를 바탕으로\n배치 목표를 준비합니다.\n목표 설정 후 채점합니다.");
             foreach (var row in targetRows)
             {
                 bool scorable = row.Target != null && row.Target.IsScorable;
                 bool done = scorable && Controller != null && Controller.IsCompleted(row.Target);
                 row.Button.interactable = CanSelectTarget(row.Target);
-                double share = scorable && Controller != null && Controller.ApprovedTargetWeight > 0
-                    ? row.Target.Weight / Controller.ApprovedTargetWeight * 100d : 0d;
-                string shareText = share > 0 && share < 0.1d ? "<0.1" : share.ToString("0.#");
-                Set(row.State, scorable ? (done ? "완료" : "대기") + " · 비중 " + shareText + "%" : "근거 검토 대기");
-                row.State.color = done ? teal : muted;
-                row.Accent.color = done ? teal : line;
+                row.Background.color = done ? selectedTint : surfaceTint;
+                row.Name.color = done ? accent : textPrimary;
+                row.Accent.color = done ? accent : line;
             }
             foreach (var card in cards)
             {
                 bool selected = Controller != null && Controller.SelectedDefinition == card.Definition;
-                card.Background.color = selected ? new Color(0.83f, 0.91f, 0.85f) : white;
+                card.Background.color = selected ? selectedTint : surfaceTint;
                 card.Button.interactable = card.Definition != null && card.Definition.Prefab != null;
             }
             roofButton.interactable = Visibility != null && HasRenderer(Visibility.RoofRenderers);
@@ -251,15 +242,16 @@ namespace Unhyeongung.Placement
             if (Controller != null && Controller.Catalogue != null)
                 foreach (var definition in Controller.Catalogue)
                 {
-                    var cardRoot = Panel("FurnitureCard", catalogueContent, white, false);
+                    var cardRoot = Panel("FurnitureCard", catalogueContent, surfaceTint, false);
                     PreferredHeight(cardRoot.gameObject, 108);
                     var button = cardRoot.gameObject.AddComponent<UnityEngine.UI.Button>();
                     var background = cardRoot.GetComponent<UnityEngine.UI.Image>();
                     background.raycastTarget = true; // Interactive card button.
                     button.targetGraphic = background;
+                    StyleButton(button);
                     var captured = definition;
                     button.onClick.AddListener(() => { if (Controller != null) Controller.SelectFurniture(captured); });
-                    var iconRoot = Panel("Icon", cardRoot, paper, false);
+                    var iconRoot = Panel("Icon", cardRoot, panelTint, false);
                     Top(iconRoot, 10, -22, 60, 60);
                     if (definition != null && definition.Icon != null)
                     {
@@ -269,17 +261,54 @@ namespace Unhyeongung.Placement
                     }
                     else
                     {
-                        var index = Text(iconRoot, (cards.Count + 1).ToString("00"), 22, teal);
+                        var index = Text(iconRoot, (cards.Count + 1).ToString("00"), 22, accent);
                         Fill(index.rectTransform, 0, 0); index.alignment = TextAlignmentOptions.Center;
                     }
-                    var title = Label(cardRoot, definition != null ? definition.DisplayName : "연결되지 않은 항목", 19, navy,
+                    var title = Label(cardRoot, definition != null ? definition.DisplayName : "연결되지 않은 항목", 19, textPrimary,
                         new Vector2(82, -8), new Vector2(150, 64), FontStyles.Bold);
                     title.alignment = TextAlignmentOptions.TopLeft;
                     Label(cardRoot, definition != null && definition.Prefab != null ? definition.Category : "프리팹 연결 대기",
-                        18, muted, new Vector2(82, -74), new Vector2(150, 31));
+                        18, textSecondary, new Vector2(82, -74), new Vector2(150, 31));
                     cards.Add(new Card { Definition = definition, Root = cardRoot.gameObject, Background = background, Button = button });
                 }
             ApplyFilter();
+        }
+
+        void BuildSearchField(RectTransform parent)
+        {
+            var fieldRoot = Panel("CatalogueSearch", parent, surfaceTint, false);
+            Top(fieldRoot, 20, -157, 240, 42);
+            fieldRoot.gameObject.SetActive(false);
+            var background = fieldRoot.GetComponent<UnityEngine.UI.Image>();
+            background.raycastTarget = true;
+            var viewport = Rect("TextArea", fieldRoot);
+            Fill(viewport, 10, 5);
+            viewport.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            var placeholder = Text(viewport, "물건 이름 검색…", 18, textSecondary);
+            Fill(placeholder.rectTransform, 0, 0);
+            var value = Text(viewport, "", 18, textPrimary);
+            Fill(value.rectTransform, 0, 0);
+            value.textWrappingMode = TextWrappingModes.NoWrap;
+            value.overflowMode = TextOverflowModes.Overflow;
+            var input = fieldRoot.gameObject.AddComponent<TMP_InputField>();
+            input.targetGraphic = background;
+            input.textViewport = viewport;
+            input.textComponent = value;
+            // Disable rich text on the input itself so IME composition does not inject <u> tags.
+            // This also synchronizes the text component's rich-text setting.
+            input.richText = false;
+            input.placeholder = placeholder;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.characterLimit = 100;
+            input.customCaretColor = true;
+            input.caretColor = textPrimary;
+            input.selectionColor = new Color(accent.r, accent.g, accent.b, 0.3f);
+            input.onValueChanged.AddListener(query =>
+            {
+                searchQuery = query.Trim();
+                ApplyFilter();
+            });
+            fieldRoot.gameObject.SetActive(true);
         }
 
         void ApplyFilter()
@@ -287,18 +316,23 @@ namespace Unhyeongung.Placement
             int visible = 0;
             foreach (var card in cards)
             {
-                bool show = category == "전체" || (card.Definition != null && card.Definition.Category == category);
+                bool matchesCategory = category == "전체" || (card.Definition != null && card.Definition.Category == category);
+                bool matchesSearch = searchQuery.Length == 0 || (card.Definition != null &&
+                    (card.Definition.DisplayName ?? "").IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0);
+                bool show = matchesCategory && matchesSearch;
                 card.Root.SetActive(show);
                 if (show) ++visible;
             }
             emptyCatalogue.gameObject.SetActive(visible == 0);
-            Set(emptyCatalogue, cards.Count == 0 ? "아직 배치할 물건이 없습니다.\n\n가구와 소품 프리팹을 가져오면\n이곳에서 선택할 수 있습니다." : "이 분류에 등록된 물건이 없습니다.");
+            Set(emptyCatalogue, cards.Count == 0 ? "아직 배치할 물건이 없습니다.\n\n가구와 소품 프리팹을 가져오면\n이곳에서 선택할 수 있습니다." : searchQuery.Length > 0 ? "검색 결과가 없습니다.\n다른 이름으로 검색해 주세요." : "이 분류에 등록된 물건이 없습니다.");
             Set(catalogueCount, visible + "개 항목  ·  클릭해 선택");
+            // A narrowed result must be visible even if the previous list was scrolled down.
+            catalogueContent.anchoredPosition = Vector2.zero;
             foreach (var filter in filters)
             {
                 bool selected = filter.GetComponentInChildren<TMP_Text>().text == category;
-                filter.GetComponent<UnityEngine.UI.Image>().color = selected ? teal : white;
-                filter.GetComponentInChildren<TMP_Text>().color = selected ? white : navy;
+                filter.GetComponent<UnityEngine.UI.Image>().color = selected ? selectedTint : surfaceTint;
+                filter.GetComponentInChildren<TMP_Text>().color = selected ? accent : textPrimary;
             }
         }
 
@@ -317,23 +351,32 @@ namespace Unhyeongung.Placement
             if (Controller == null || Controller.Targets == null) return;
             foreach (var target in Controller.Targets)
             {
-                var row = Panel("TargetRow", targetContent, white, false);
-                PreferredHeight(row.gameObject, 91);
+                var row = Panel("TargetRow", targetContent, surfaceTint, false);
+                var layout = row.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+                layout.padding = new RectOffset(13, 13, 8, 8);
+                layout.childControlWidth = true;
+                layout.childControlHeight = true;
+                layout.childForceExpandWidth = true;
+                layout.childForceExpandHeight = false;
                 var background = row.GetComponent<UnityEngine.UI.Image>();
                 background.raycastTarget = true;
                 var button = row.gameObject.AddComponent<UnityEngine.UI.Button>();
                 button.targetGraphic = background;
+                StyleButton(button);
                 button.interactable = CanSelectTarget(target);
                 var capturedTarget = target;
                 button.onClick.AddListener(() =>
                 {
                     if (CanSelectTarget(capturedTarget)) Controller.SelectFurniture(capturedTarget.Furniture);
                 });
-                var accent = Image(Rect("State", row), line); Top(accent.rectTransform, 0, 0, 3, 91);
-                var title = Label(row, target != null && target.Furniture != null ? target.Furniture.DisplayName : "목표 연결 대기",
-                    18, navy, new Vector2(13, -6), new Vector2(178, 48), FontStyles.Bold);
-                var state = Label(row, "", 18, muted, new Vector2(13, -55), new Vector2(178, 32));
-                targetRows.Add(new TargetRow { Target = target, Root = row.gameObject, Button = button, Name = title, State = state, Accent = accent });
+                var accent = Image(Rect("State", row), line);
+                accent.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+                Stretch(accent.rectTransform, Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(3, 0));
+                var title = Text(row, target != null && target.Furniture != null ? target.Furniture.DisplayName : "목표 연결 대기",
+                    18, textPrimary);
+                title.fontStyle = FontStyles.Bold;
+                title.alignment = TextAlignmentOptions.TopLeft;
+                targetRows.Add(new TargetRow { Target = target, Root = row.gameObject, Button = button, Name = title, Background = background, Accent = accent });
             }
         }
 
@@ -362,7 +405,7 @@ namespace Unhyeongung.Placement
             scroll.horizontal = false; scroll.vertical = true; scroll.scrollSensitivity = 30;
             scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
             var viewport = Rect("Viewport", scrollRoot); Fill(viewport, 0, 0);
-            Image(viewport, white);
+            Image(viewport, Color.white);
             viewport.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic = false;
             // This transparent interactive surface captures scrolling even between cards.
             var surface = viewport.GetComponent<UnityEngine.UI.Image>(); surface.raycastTarget = true;
@@ -395,17 +438,27 @@ namespace Unhyeongung.Placement
 
         UnityEngine.UI.Button Button(Transform parent, string label, Action action, bool primary)
         {
-            var rect = Rect(label, parent); var background = Image(rect, primary ? teal : white);
+            var rect = Rect(label, parent); var background = Image(rect, primary ? selectedTint : surfaceTint);
             background.raycastTarget = true;
             var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = background;
-            var colors = button.colors;
-            colors.highlightedColor = new Color(0.89f, 0.94f, 0.91f);
-            colors.pressedColor = new Color(0.73f, 0.84f, 0.78f);
-            colors.disabledColor = new Color(0.80f, 0.80f, 0.76f, 0.65f);
-            button.colors = colors; button.onClick.AddListener(() => action());
-            var text = Text(rect, label, 18, primary ? white : navy);
+            StyleButton(button);
+            button.onClick.AddListener(() => action());
+            var text = Text(rect, label, 18, primary ? accent : textPrimary);
             text.alignment = TextAlignmentOptions.Center; Fill(text.rectTransform, 5, 2);
             return button;
+        }
+
+        static void StyleButton(UnityEngine.UI.Button button)
+        {
+            // uGUI multiplies these state colors with the translucent background tint.
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.3f, 1.3f, 1.3f, 1.15f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1.25f);
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.45f);
+            colors.fadeDuration = 0.12f;
+            button.colors = colors;
         }
 
         TMP_Text Label(Transform parent, string value, float size, Color color, Vector2 position, Vector2 dimensions, FontStyles style = FontStyles.Normal)
