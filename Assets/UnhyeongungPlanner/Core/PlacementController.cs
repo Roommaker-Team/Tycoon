@@ -33,6 +33,8 @@ namespace Unhyeongung.Placement
         public double CompletedWeight { get; private set; }
         public double ApprovedTargetWeight { get; private set; }
         public bool CanPlace { get; private set; }
+        public bool HasPlacementSurface => hasSurface;
+        GameObject previewArrow;
         public bool IsMovingExisting => Preview != null && movingExisting;
 
         readonly Dictionary<Renderer, Material[]> originalMaterials = new Dictionary<Renderer, Material[]>();
@@ -217,6 +219,9 @@ namespace Unhyeongung.Placement
                 for (int i = 0; i < materials.Length; ++i) materials[i] = runtimePreviewMaterial;
                 renderer.sharedMaterials = materials;
             }
+            previewArrow = new GameObject("배치 방향");
+            previewArrow.transform.SetParent(Preview.transform, false);
+            previewArrow.AddComponent<PlacementDirectionArrow>().Initialize(this, null, Preview, previewLocalBounds);
         }
 
         public bool MovePreviewToSurface(Ray ray)
@@ -362,6 +367,8 @@ namespace Unhyeongung.Placement
 
         void RestorePreview()
         {
+            if (previewArrow != null) { previewArrow.SetActive(false); Destroy(previewArrow); }
+            previewArrow = null;
             SetPreviewVisible(true);
             foreach (var item in originalMaterials) if (item.Key != null) item.Key.sharedMaterials = item.Value;
             foreach (var item in originalVisibility) if (item.Key != null) item.Key.forceRenderingOff = item.Value;
@@ -445,52 +452,27 @@ namespace Unhyeongung.Placement
 
         void RebuildHighlights()
         {
-            foreach (var highlight in highlights) if (highlight != null) Destroy(highlight);
+            foreach (var highlight in highlights)
+                if (highlight != null) { highlight.SetActive(false); Destroy(highlight); }
             highlights.Clear();
-            if (!ShowTargets || TargetMaterial == null || Targets == null) return;
+            if (!ShowTargets || PreviewMaterial == null || Targets == null) return;
             foreach (var target in Targets)
             {
                 if (target == null || !target.IsScorable || completed.Contains(target)) continue;
                 if (SelectedDefinition != null && target.Furniture != SelectedDefinition) continue;
+                if (target.Furniture.Prefab == null) continue;
                 var marker = new GameObject("목표 · " + target.Furniture.DisplayName);
                 marker.hideFlags = HideFlags.DontSave;
                 marker.transform.SetParent(target.transform, false);
-                Vector3 prefabScale = target.Furniture.Prefab != null ? target.Furniture.Prefab.transform.localScale : Vector3.one;
-                Vector3 size = Vector3.Scale(target.Furniture.Footprint, Abs(prefabScale));
-                Vector3 origin = Vector3.Scale(target.Furniture.PivotToBase, prefabScale) + Vector3.up * 0.025f;
-                float x = Mathf.Max(0.05f, size.x * 0.5f);
-                float z = Mathf.Max(0.05f, size.z * 0.5f);
-                AddLine(marker.transform, "Footprint", new[] {
-                    origin + new Vector3(-x,0,-z), origin + new Vector3(x,0,-z),
-                    origin + new Vector3(x,0,z), origin + new Vector3(-x,0,z), origin + new Vector3(-x,0,-z)
-                });
-                float arrowLength = Mathf.Clamp(size.z * 0.65f, 0.22f, 1.0f);
-                AddLine(marker.transform, "Direction", new[] {
-                    origin, origin + Vector3.forward * arrowLength,
-                    origin + new Vector3(-0.12f,0,arrowLength-0.16f),
-                    origin + Vector3.forward * arrowLength,
-                    origin + new Vector3(0.12f,0,arrowLength-0.16f)
-                });
+                marker.AddComponent<TargetModelHighlight>().Initialize(target.Furniture.Prefab, PreviewMaterial);
+                var arrow = new GameObject("목표 방향");
+                arrow.transform.SetParent(marker.transform, false);
+                arrow.transform.localScale = target.Furniture.Prefab.transform.localScale;
+                arrow.AddComponent<PlacementDirectionArrow>().Initialize(this, target, null,
+                    CalculateLocalBounds(target.Furniture.Prefab.transform, target.Furniture));
                 highlights.Add(marker);
             }
         }
-
-        void AddLine(Transform parent, string name, Vector3[] points)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var line = go.AddComponent<LineRenderer>();
-            line.useWorldSpace = false;
-            line.sharedMaterial = TargetMaterial;
-            line.widthMultiplier = 0.025f;
-            line.numCapVertices = 3;
-            line.numCornerVertices = 3;
-            line.positionCount = points.Length;
-            line.SetPositions(points);
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows = false;
-        }
-
         void SetStatus(string status)
         {
             if (Status == status) return;

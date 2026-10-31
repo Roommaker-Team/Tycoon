@@ -25,8 +25,14 @@ namespace Unhyeongung.Placement
         {
             if (!IsScorable || instance == null || instance.IsPreview ||
                 instance.Definition != Furniture) return false;
-            return Vector3.Distance(transform.position, instance.transform.position) <= PositionTolerance &&
-                   Quaternion.Angle(transform.rotation, instance.transform.rotation) <= AngleTolerance;
+            return MatchesPose(instance.Definition, instance.transform);
+        }
+
+        public bool MatchesPose(FurnitureDefinition definition, Transform pose)
+        {
+            return IsScorable && definition == Furniture && pose != null &&
+                   Vector3.Distance(transform.position, pose.position) <= PositionTolerance &&
+                   Quaternion.Angle(transform.rotation, pose.rotation) <= AngleTolerance;
         }
     }
 }
