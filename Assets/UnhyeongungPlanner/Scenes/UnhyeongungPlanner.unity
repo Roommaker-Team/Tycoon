@@ -73757,6 +73757,7 @@ GameObject:
   - component: {fileID: 575959297}
   - component: {fileID: 575959298}
   - component: {fileID: 575959296}
+  - component: {fileID: 575959300}
   m_Layer: 0
   m_Name: Planner Camera
   m_TagString: MainCamera
@@ -73862,6 +73863,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &575959300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 575959295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1 &576677977
 GameObject:
   m_ObjectHideFlags: 0
@@ -159493,6 +159538,57 @@ MonoBehaviour:
   Visibility: {fileID: 1343581815}
   Orbit: {fileID: 575959296}
   SourceStatus: "\uB178\uC548\uB2F9 \xB7 \uACF5\uAC1C \uC804\uC2DC \uC0AC\uC9C4 \uCC38\uACE0 \xB7 \uAC8C\uC784\uC6A9 \uBC30\uCE58"
+  ShowStageSelectOnStart: 1
+  Stages:
+  - StageCode: STAGE 01
+    BuildingName: "\uB178\uC548\uB2F9 \uC11C\uD589\uAC01"
+    Description: "\uB178\uC548\uB2F9 \uC11C\uCABD\uC5D0 \uC704\uCE58\uD55C \uD589\uAC01 \uACF5\uAC04"
+    FocusPoint: {x: -34.26, y: 1.15, z: 6.83}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
+  - StageCode: STAGE 02
+    BuildingName: "\uB178\uC548\uB2F9"
+    Description: "\uD765\uC120\uB300\uC6D0\uAD70\uC774 \uAC70\uCC98\uD558\uB358 \uC0AC\uB791\uCC44 \uC911\uC2EC \uAC74\uBB3C"
+    FocusPoint: {x: -33.32, y: 1.15, z: -9.34}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
+  - StageCode: STAGE 03
+    BuildingName: "\uB178\uB77D\uB2F9 \uB0A8\uD589\uAC01"
+    Description: "\uB178\uB77D\uB2F9 \uB0A8\uCABD\uC744 \uAC10\uC2F8\uB294 \uD589\uAC01 \uACF5\uAC04"
+    FocusPoint: {x: -19.79, y: 1.15, z: -7.56}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
+  - StageCode: STAGE 04
+    BuildingName: "\uB178\uB77D\uB2F9"
+    Description: "\uC6B4\uD604\uAD81\uC758 \uC911\uC2EC \uB0B4\uB2F9\uC774\uC790 \uAC00\uC7A5 \uD070 \uC548\uCC44"
+    FocusPoint: {x: -1.6, y: 1.15, z: -5.17}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
+  - StageCode: STAGE 05
+    BuildingName: "\uB178\uB77D\uB2F9 \uBD81\uD589\uAC01"
+    Description: "\uB178\uB77D\uB2F9 \uBD81\uCABD\uC5D0 \uC790\uB9AC\uD55C \uD589\uAC01 \uACF5\uAC04"
+    FocusPoint: {x: 12.2, y: 1.15, z: -11.31}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
+  - StageCode: STAGE 06
+    BuildingName: "\uC774\uB85C\uB2F9 \uB3D9\uD589\uAC01"
+    Description: "\uC774\uB85C\uB2F9 \uB3D9\uCABD\uC5D0 \uC5F0\uACB0\uB41C \uD589\uAC01 \uACF5\uAC04"
+    FocusPoint: {x: 22.96, y: 1.15, z: -3.77}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
+  - StageCode: STAGE 07
+    BuildingName: "\uC774\uB85C\uB2F9"
+    Description: "\uC548\uCC44 \uAE30\uB2A5\uC744 \uACB8\uD55C \u3141\uC790\uD615 \uBCC4\uB2F9 \uAC74\uBB3C"
+    FocusPoint: {x: 32.97, y: 1.15, z: 1.44}
+    Distance: 11
+    Yaw: 325
+    Pitch: 60
 --- !u!114 &1298025001
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -80,7 +80,6 @@ namespace Unhyeongung.Placement
             Mouse mouse = Mouse.current;
             if (mouse != null)
             {
-                // A drag begun over UI stays a UI gesture, even after leaving it.
                 if (mouse.rightButton.wasPressedThisFrame) _orbitDrag = !pointerOverUi;
                 if (mouse.middleButton.wasPressedThisFrame) _panDrag = !pointerOverUi;
                 if (!mouse.rightButton.isPressed) _orbitDrag = false;
@@ -131,12 +130,9 @@ namespace Unhyeongung.Placement
             ApplyPose();
         }
 
-        /// <summary>Input System's default is already one unit per wheel notch.</summary>
         public static float NormalizeScrollSteps(float delta, InputSettings.ScrollDeltaBehavior behavior,
             RuntimePlatform platform)
         {
-            // InputSettings.ScrollDeltaBehavior documents native Windows ticks as 120,
-            // while uniform input and native macOS/Linux input use one unit.
             bool nativeWindows = behavior == InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange &&
                 (platform == RuntimePlatform.WindowsEditor || platform == RuntimePlatform.WindowsPlayer);
             return nativeWindows ? delta / 120f : delta;
@@ -185,6 +181,22 @@ namespace Unhyeongung.Placement
             transform.SetPositionAndRotation(Centre - rotation * Vector3.forward * Distance, rotation);
         }
 
+        /// <summary>Moves the camera to a specific stage view and optionally updates the ResetView pose.</summary>
+        public void SetView(Vector3 focusPoint, float distance, float yaw, float pitch, bool saveAsHome = true)
+        {
+            if (_camera == null) _camera = GetComponent<Camera>();
+            Focus = null;
+            _previousFocus = null;
+            _panOffset = Vector3.zero;
+            FocusPoint = focusPoint;
+            Distance = distance;
+            Yaw = yaw;
+            Pitch = pitch;
+            ClampPose();
+            if (saveAsHome) CaptureHome();
+            ApplyPose();
+        }
+
         /// <summary>Frames the building, preserving the current view angle, and saves the reset pose.</summary>
         public void Frame(Bounds bounds)
         {
@@ -225,6 +237,12 @@ namespace Unhyeongung.Placement
             if (_camera != null) _camera.orthographicSize = _homeOrthographicSize;
             ClampPose();
             ApplyPose();
+        }
+
+        [ContextMenu("현재 카메라 설정값 콘솔에 출력")]
+        private void LogCurrentCameraPose()
+        {
+            Debug.Log($"[OrbitCamera] FocusPoint: ({Centre.x:F2}, {Centre.y:F2}, {Centre.z:F2}) | Distance: {Distance:F2} | Yaw: {Yaw:F1} | Pitch: {Pitch:F1}");
         }
     }
 }
