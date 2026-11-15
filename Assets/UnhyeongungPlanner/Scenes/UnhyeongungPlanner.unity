@@ -159514,6 +159514,7 @@ GameObject:
   - component: {fileID: 1298025002}
   - component: {fileID: 1298025001}
   - component: {fileID: 1298025000}
+  - component: {fileID: 1298025003}
   m_Layer: 0
   m_Name: Room Planner
   m_TagString: Untagged
@@ -159547,6 +159548,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
   - StageCode: STAGE 02
     BuildingName: "\uB178\uC548\uB2F9"
     Description: "\uD765\uC120\uB300\uC6D0\uAD70\uC774 \uAC70\uCC98\uD558\uB358 \uC0AC\uB791\uCC44 \uC911\uC2EC \uAC74\uBB3C"
@@ -159554,6 +159556,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
   - StageCode: STAGE 03
     BuildingName: "\uB178\uB77D\uB2F9 \uB0A8\uD589\uAC01"
     Description: "\uB178\uB77D\uB2F9 \uB0A8\uCABD\uC744 \uAC10\uC2F8\uB294 \uD589\uAC01 \uACF5\uAC04"
@@ -159561,6 +159564,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
   - StageCode: STAGE 04
     BuildingName: "\uB178\uB77D\uB2F9"
     Description: "\uC6B4\uD604\uAD81\uC758 \uC911\uC2EC \uB0B4\uB2F9\uC774\uC790 \uAC00\uC7A5 \uD070 \uC548\uCC44"
@@ -159568,6 +159572,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
   - StageCode: STAGE 05
     BuildingName: "\uB178\uB77D\uB2F9 \uBD81\uD589\uAC01"
     Description: "\uB178\uB77D\uB2F9 \uBD81\uCABD\uC5D0 \uC790\uB9AC\uD55C \uD589\uAC01 \uACF5\uAC04"
@@ -159575,6 +159580,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
   - StageCode: STAGE 06
     BuildingName: "\uC774\uB85C\uB2F9 \uB3D9\uD589\uAC01"
     Description: "\uC774\uB85C\uB2F9 \uB3D9\uCABD\uC5D0 \uC5F0\uACB0\uB41C \uD589\uAC01 \uACF5\uAC04"
@@ -159582,6 +159588,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
   - StageCode: STAGE 07
     BuildingName: "\uC774\uB85C\uB2F9"
     Description: "\uC548\uCC44 \uAE30\uB2A5\uC744 \uACB8\uD55C \u3141\uC790\uD615 \uBCC4\uB2F9 \uAC74\uBB3C"
@@ -159589,6 +159596,7 @@ MonoBehaviour:
     Distance: 11
     Yaw: 325
     Pitch: 60
+    Targets: []
 --- !u!114 &1298025001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159695,6 +159703,9 @@ MonoBehaviour:
   RotationStep: 15
   ShowTargets: 1
   FurnitureParent: {fileID: 21381298}
+  PlacementAudioSource: {fileID: 1298025003}
+  SuccessSound: {fileID: 8300000, guid: d602c38753adb474784427044deba4c5, type: 3}
+  FailureSound: {fileID: 8300000, guid: 950c2e7ab8138904b865614c51c23749, type: 3}
   PlacedInstances: []
 --- !u!4 &1298025002
 Transform:
@@ -159711,6 +159722,103 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &1298025003
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298024999}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 0.2
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1298572200
 GameObject:
   m_ObjectHideFlags: 0

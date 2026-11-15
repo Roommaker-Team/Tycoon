@@ -22,6 +22,11 @@ namespace Unhyeongung.Placement
         public bool ShowTargets = true;
         public Transform FurnitureParent;
 
+        [Header("Placement Sound Effects")]
+        public AudioSource PlacementAudioSource;
+        public AudioClip SuccessSound;
+        public AudioClip FailureSound;
+
         public FurnitureDefinition SelectedDefinition { get; private set; }
         public FurnitureInstance Preview { get; private set; }
         public List<FurnitureInstance> PlacedInstances = new List<FurnitureInstance>();
@@ -293,9 +298,19 @@ namespace Unhyeongung.Placement
 
         public bool Confirm()
         {
-            if (Preview == null || !hasSurface) return false;
+            float previousCompletion = Completion;
+            if (Preview == null) return false;
+            if (!hasSurface)
+            {
+                PlayPlacementSound(FailureSound);
+                return false;
+            }
             ValidatePreview();
-            if (!CanPlace) return false;
+            if (!CanPlace)
+            {
+                PlayPlacementSound(FailureSound);
+                return false;
+            }
             var committed = Preview;
             RestorePreview();
             committed.IsPreview = false;
@@ -318,7 +333,17 @@ namespace Unhyeongung.Placement
                 ? "배치했습니다. 설정된 배치 목표가 아직 없습니다."
                 : "배치했습니다. 가중 완성도 " + (Completion * 100f).ToString("0.#") +
                   "% · 맞춘 목표 " + CompletedTargets + " / " + ApprovedTargetCount + "개");
+            if (Completion > previousCompletion + 0.0001f)
+            {
+                PlayPlacementSound(SuccessSound);
+            }
             return true;
+        }
+
+        void PlayPlacementSound(AudioClip clip)
+        {
+            if (PlacementAudioSource == null || clip == null) return;
+            PlacementAudioSource.PlayOneShot(clip);
         }
 
         public void Cancel()
