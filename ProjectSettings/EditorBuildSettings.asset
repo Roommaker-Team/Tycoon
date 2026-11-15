@@ -6,7 +6,10 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/UnhyeongungPlanner/Scenes/MainMenu.unity
+    guid: 7c7199b9c61d5e148b9cf6879f3c6ee7
+  - enabled: 1
+    path: Assets/UnhyeongungPlanner/Scenes/UnhyeongungPlanner.unity
+    guid: d10036cb40f2daa4aa4899f6f0b6ec71
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
