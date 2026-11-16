@@ -20,13 +20,13 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.6, g: 0.64, b: 0.67, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.54, g: 0.63, b: 0.78, a: 1}
+  m_AmbientEquatorColor: {r: 0.43, g: 0.39, b: 0.35, a: 1}
+  m_AmbientGroundColor: {r: 0.26, g: 0.21, b: 0.17, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 3
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 57f231ab0f2eb46358b39bc07f70d288, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -37,7 +37,7 @@ RenderSettings:
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 0}
+  m_Sun: {fileID: 1498006400}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -77464,7 +77464,7 @@ Camera:
   m_GameObject: {fileID: 575959295}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 2
+  m_ClearFlags: 1
   m_BackGroundColor: {r: 0.16, g: 0.2, b: 0.23, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -175020,6 +175020,92 @@ MonoBehaviour:
   - {fileID: 920235800}
   - {fileID: 1844551223}
   - {fileID: 1730551594}
+  - {fileID: 115962091}
+  - {fileID: 517558800}
+  - {fileID: 1394302006}
+  - {fileID: 2053371801}
+  - {fileID: 1115811034}
+  - {fileID: 113460917}
+  - {fileID: 1730836397}
+  - {fileID: 974566913}
+  - {fileID: 985379104}
+  - {fileID: 849738469}
+  - {fileID: 2101733921}
+  - {fileID: 993026161}
+  - {fileID: 710814992}
+  - {fileID: 1729777434}
+  - {fileID: 1863700107}
+  - {fileID: 1454457999}
+  - {fileID: 1448998741}
+  - {fileID: 1222629827}
+  - {fileID: 462529634}
+  - {fileID: 1889314167}
+  - {fileID: 1949878761}
+  - {fileID: 1723768479}
+  - {fileID: 1765885032}
+  - {fileID: 131119185}
+  - {fileID: 1557215130}
+  - {fileID: 1967394642}
+  - {fileID: 2047822428}
+  - {fileID: 776369262}
+  - {fileID: 706213564}
+  - {fileID: 2076475435}
+  - {fileID: 1232278092}
+  - {fileID: 692578516}
+  - {fileID: 1451930121}
+  - {fileID: 42348104}
+  - {fileID: 1795370595}
+  - {fileID: 654330830}
+  - {fileID: 494138751}
+  - {fileID: 1578434021}
+  - {fileID: 1838520498}
+  - {fileID: 269812652}
+  - {fileID: 599774245}
+  - {fileID: 1545358454}
+  - {fileID: 708862073}
+  - {fileID: 1653384630}
+  - {fileID: 707051734}
+  - {fileID: 316866769}
+  - {fileID: 1991973689}
+  - {fileID: 99881886}
+  - {fileID: 539212256}
+  - {fileID: 1298572203}
+  - {fileID: 1574499540}
+  - {fileID: 221101640}
+  - {fileID: 432418369}
+  - {fileID: 1850900359}
+  - {fileID: 1807829216}
+  - {fileID: 1231367543}
+  - {fileID: 970475595}
+  - {fileID: 487321137}
+  - {fileID: 1500171281}
+  - {fileID: 585232125}
+  - {fileID: 207623995}
+  - {fileID: 556347040}
+  - {fileID: 1988327317}
+  - {fileID: 1368580400}
+  - {fileID: 1259802106}
+  - {fileID: 1993981412}
+  - {fileID: 793972955}
+  - {fileID: 161870994}
+  - {fileID: 1576786919}
+  - {fileID: 747883267}
+  - {fileID: 1376763376}
+  - {fileID: 1800250115}
+  - {fileID: 1554743187}
+  - {fileID: 1452079244}
+  - {fileID: 1354770333}
+  - {fileID: 419337528}
+  - {fileID: 1681228995}
+  - {fileID: 340817827}
+  - {fileID: 2000289850}
+  - {fileID: 478885125}
+  - {fileID: 397020004}
+  - {fileID: 1567348355}
+  - {fileID: 1024646696}
+  - {fileID: 374793821}
+  - {fileID: 1889323572}
+  - {fileID: 1609965861}
   RoofColliders:
   - {fileID: 1715782070}
   - {fileID: 699315862}
@@ -176604,6 +176690,92 @@ MonoBehaviour:
   - {fileID: 920235799}
   - {fileID: 1844551222}
   - {fileID: 1730551593}
+  - {fileID: 115962090}
+  - {fileID: 517558799}
+  - {fileID: 1394302005}
+  - {fileID: 2053371800}
+  - {fileID: 1115811033}
+  - {fileID: 113460916}
+  - {fileID: 1730836396}
+  - {fileID: 974566912}
+  - {fileID: 985379103}
+  - {fileID: 849738468}
+  - {fileID: 2101733920}
+  - {fileID: 993026160}
+  - {fileID: 710814991}
+  - {fileID: 1729777433}
+  - {fileID: 1863700106}
+  - {fileID: 1454457998}
+  - {fileID: 1448998740}
+  - {fileID: 1222629826}
+  - {fileID: 462529633}
+  - {fileID: 1889314166}
+  - {fileID: 1949878760}
+  - {fileID: 1723768478}
+  - {fileID: 1765885031}
+  - {fileID: 131119184}
+  - {fileID: 1557215129}
+  - {fileID: 1967394641}
+  - {fileID: 2047822427}
+  - {fileID: 776369261}
+  - {fileID: 706213563}
+  - {fileID: 2076475434}
+  - {fileID: 1232278091}
+  - {fileID: 692578515}
+  - {fileID: 1451930120}
+  - {fileID: 42348103}
+  - {fileID: 1795370594}
+  - {fileID: 654330829}
+  - {fileID: 494138750}
+  - {fileID: 1578434020}
+  - {fileID: 1838520497}
+  - {fileID: 269812651}
+  - {fileID: 599774244}
+  - {fileID: 1545358453}
+  - {fileID: 708862072}
+  - {fileID: 1653384629}
+  - {fileID: 707051733}
+  - {fileID: 316866768}
+  - {fileID: 1991973688}
+  - {fileID: 99881885}
+  - {fileID: 539212255}
+  - {fileID: 1298572202}
+  - {fileID: 1574499539}
+  - {fileID: 221101639}
+  - {fileID: 432418368}
+  - {fileID: 1850900358}
+  - {fileID: 1807829215}
+  - {fileID: 1231367542}
+  - {fileID: 970475594}
+  - {fileID: 487321136}
+  - {fileID: 1500171280}
+  - {fileID: 585232124}
+  - {fileID: 207623994}
+  - {fileID: 556347039}
+  - {fileID: 1988327316}
+  - {fileID: 1368580399}
+  - {fileID: 1259802105}
+  - {fileID: 1993981411}
+  - {fileID: 793972954}
+  - {fileID: 161870993}
+  - {fileID: 1576786918}
+  - {fileID: 747883266}
+  - {fileID: 1376763375}
+  - {fileID: 1800250114}
+  - {fileID: 1554743186}
+  - {fileID: 1452079243}
+  - {fileID: 1354770332}
+  - {fileID: 419337527}
+  - {fileID: 1681228994}
+  - {fileID: 340817826}
+  - {fileID: 2000289849}
+  - {fileID: 478885124}
+  - {fileID: 397020003}
+  - {fileID: 1567348354}
+  - {fileID: 1024646695}
+  - {fileID: 374793820}
+  - {fileID: 1889323571}
+  - {fileID: 1609965860}
   HideCollidersWithVisuals: 0
   roofVisible: 0
   wallsVisible: 0
@@ -197626,7 +197798,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.9, b: 0.77, a: 1}
   m_Intensity: 1.5
   m_Range: 10
   m_SpotAngle: 30

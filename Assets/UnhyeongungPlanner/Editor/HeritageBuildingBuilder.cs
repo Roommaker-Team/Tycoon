@@ -67,7 +67,7 @@ namespace Unhyeongung.Placement.Editor
                 // Explicit tokens are verified in the publisher's prefab inventory.
                 string[] tokens = renderer.name.Split('_');
                 bool roof = tokens.Contains("Roof") || tokens.Contains("Ceiling");
-                bool wall = tokens.Contains("Wall") || tokens.Contains("Door") || tokens.Contains("Win") || tokens.Contains("Damjang") || tokens.Contains("Pillar");
+                bool wall = tokens.Contains("Wall") || tokens.Contains("Door") || tokens.Contains("Win") || tokens.Contains("Damjang") || tokens.Contains("Pillar") || tokens.Contains("Joo");
                 bool floor = tokens.Contains("Floor") || tokens.Contains("Maru");
                 var filter = renderer.GetComponent<MeshFilter>();
                 Collider collider = renderer.GetComponent<Collider>();
