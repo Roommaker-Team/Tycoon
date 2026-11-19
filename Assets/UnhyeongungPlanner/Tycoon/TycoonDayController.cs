@@ -1,0 +1,267 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Unhyeongung.Placement;
+
+namespace Unhyeongung.Tycoon
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(RoomPlannerUI))]
+    public sealed class TycoonDayController : MonoBehaviour
+    {
+        public enum DayPhase { BeforeOpening, Open, AfterClosing }
+
+        [SerializeField] private Vector3 playerStart;
+        [SerializeField] private float startYaw = -90f;
+        [SerializeField] private BoxCollider gateTarget;
+        [SerializeField, Min(1f)] private float openingSeconds = 240f;
+        [SerializeField, Min(0.1f)] private float walkSpeed = 3.5f;
+        [SerializeField, Min(0.01f)] private float lookSensitivity = 0.12f;
+        [SerializeField, Min(0.1f)] private float interactionDistance = 3.2f;
+
+        public DayPhase Phase { get; private set; }
+        public int Day { get; private set; } = 1;
+        public float RemainingOpenSeconds { get; private set; }
+        public bool IsInPlacement { get; private set; }
+        public bool CanEnterPlacement => Phase != DayPhase.Open;
+
+        private static readonly Vector3 EyeOffset = Vector3.up * 1.56f;
+        private RoomPlannerUI planner;
+        private PlacementController placement;
+        private OrbitCameraController orbit;
+        private BuildingVisibility visibility;
+        private Camera worldCamera;
+        private CharacterController player;
+        private FurnitureInstance furnitureToMove;
+        private TycoonHud hud;
+        private float yaw, pitch, verticalSpeed;
+        private bool placementTargets, placementRoof, placementWalls;
+        private bool skipMouseDelta;
+
+        private void Awake()
+        {
+            planner = GetComponent<RoomPlannerUI>();
+            placement = planner.Controller;
+            orbit = planner.Orbit;
+            visibility = planner.Visibility;
+            worldCamera = placement != null ? placement.WorldCamera : null;
+            if (placement == null || orbit == null || visibility == null || worldCamera == null || gateTarget == null)
+            {
+                Debug.LogError("Tycoon needs the planner, camera, building visibility and gate target.", this);
+                enabled = false;
+                return;
+            }
+
+            planner.ShowStageSelectOnStart = false;
+            planner.enabled = false;
+            placement.enabled = false;
+            orbit.enabled = false;
+            placementTargets = placement.ShowTargets;
+            placementRoof = visibility.RoofVisible;
+            placementWalls = visibility.WallsVisible;
+            placement.ShowTargets = false;
+            visibility.SetRoofVisible(true);
+            visibility.SetWallsVisible(true);
+
+            var body = new GameObject("Tycoon Player") { layer = 2 }; // Ignore Raycast
+            body.transform.SetParent(transform, false);
+            body.transform.position = playerStart;
+            player = body.AddComponent<CharacterController>();
+            player.height = 1.7f;
+            player.radius = 0.24f;
+            player.center = Vector3.up * 0.85f;
+            player.stepOffset = 0.4f;
+            player.skinWidth = 0.035f;
+            player.minMoveDistance = 0f;
+            yaw = startYaw;
+            ApplyFirstPersonView();
+        }
+
+        private void Start()
+        {
+            hud = new TycoonHud(transform, planner.Font);
+            SetCursorLocked(true);
+            RefreshHud();
+        }
+
+        private void Update()
+        {
+            AdvanceClock(Time.deltaTime);
+            var keys = Keyboard.current;
+            if (keys != null && keys.tabKey.wasPressedThisFrame)
+            {
+                if (IsInPlacement) ExitPlacement();
+                else TryEnterPlacement();
+                RefreshHud();
+                return;
+            }
+
+            if (IsInPlacement)
+            {
+                RefreshHud();
+                return;
+            }
+
+            var mouse = Mouse.current;
+            if (keys != null && keys.escapeKey.wasPressedThisFrame)
+                SetCursorLocked(false);
+            if (Cursor.lockState != CursorLockMode.Locked)
+            {
+                if (mouse != null && mouse.leftButton.wasPressedThisFrame) SetCursorLocked(true);
+                RefreshHud();
+                return;
+            }
+
+            MoveAndLook(keys, mouse, Time.deltaTime);
+            var ray = new Ray(worldCamera.transform.position, worldCamera.transform.forward);
+            string interaction = null;
+            if (Physics.Raycast(ray, out var hit, interactionDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+            {
+                bool interact = keys != null && keys.eKey.wasPressedThisFrame;
+                if (hit.collider == gateTarget)
+                {
+                    if (interact) InteractWithGate();
+                    else interaction = GatePrompt();
+                }
+                else if (CanEnterPlacement && hit.collider.GetComponentInParent<FurnitureInstance>() is FurnitureInstance furniture)
+                {
+                    if (interact && TryEnterPlacement()) furnitureToMove = furniture;
+                    else interaction = "E  가구 이동";
+                }
+            }
+            RefreshHud(interaction);
+        }
+
+        private void LateUpdate()
+        {
+            // Start the preview after the planner's Update, so the interaction key does not rotate it.
+            if (IsInPlacement && furnitureToMove != null) placement.BeginMove(furnitureToMove);
+            furnitureToMove = null;
+        }
+
+        private void MoveAndLook(Keyboard keys, Mouse mouse, float deltaTime)
+        {
+            if (mouse != null && !skipMouseDelta)
+            {
+                var look = mouse.delta.ReadValue() * lookSensitivity;
+                yaw = Mathf.Repeat(yaw + look.x, 360f);
+                pitch = Mathf.Clamp(pitch - look.y, -85f, 85f);
+            }
+            skipMouseDelta = false;
+
+            Vector2 move = Vector2.zero;
+            if (keys != null)
+            {
+                move.x = (keys.dKey.isPressed || keys.rightArrowKey.isPressed ? 1 : 0)
+                       - (keys.aKey.isPressed || keys.leftArrowKey.isPressed ? 1 : 0);
+                move.y = (keys.wKey.isPressed || keys.upArrowKey.isPressed ? 1 : 0)
+                       - (keys.sKey.isPressed || keys.downArrowKey.isPressed ? 1 : 0);
+            }
+            move = Vector2.ClampMagnitude(move, 1f);
+            Vector3 walking = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y) * walkSpeed;
+            verticalSpeed = player.isGrounded ? -2f : Mathf.Max(-30f, verticalSpeed - 20f * deltaTime);
+            player.Move((walking + Vector3.up * verticalSpeed) * deltaTime);
+            if (player.transform.position.y < playerStart.y - 4f) ReturnToGate();
+            ApplyFirstPersonView();
+        }
+
+        private void AdvanceClock(float deltaTime)
+        {
+            if (Phase != DayPhase.Open) return;
+            RemainingOpenSeconds = Mathf.Max(0f, RemainingOpenSeconds - deltaTime);
+            if (RemainingOpenSeconds == 0f) Phase = DayPhase.AfterClosing;
+        }
+
+        private string GatePrompt() => Phase switch
+        {
+            DayPhase.BeforeOpening => "E  정문에서 개장",
+            DayPhase.Open => "E  정문에서 폐장",
+            _ => "E  퇴근하고 다음 날 시작"
+        };
+
+        private void InteractWithGate()
+        {
+            switch (Phase)
+            {
+                case DayPhase.BeforeOpening:
+                    RemainingOpenSeconds = openingSeconds;
+                    Phase = DayPhase.Open;
+                    break;
+                case DayPhase.Open:
+                    RemainingOpenSeconds = 0f;
+                    Phase = DayPhase.AfterClosing;
+                    break;
+                case DayPhase.AfterClosing:
+                    ++Day;
+                    Phase = DayPhase.BeforeOpening;
+                    ReturnToGate();
+                    ApplyFirstPersonView();
+                    break;
+            }
+        }
+
+        public bool TryEnterPlacement()
+        {
+            if (!isActiveAndEnabled || player == null || !CanEnterPlacement || IsInPlacement) return false;
+            IsInPlacement = true;
+            placement.ShowTargets = placementTargets;
+            placement.RefreshEvaluation();
+            visibility.SetRoofVisible(placementRoof);
+            visibility.SetWallsVisible(placementWalls);
+            orbit.SetView(orbit.FocusPoint, orbit.Distance, orbit.Yaw, orbit.Pitch, saveAsHome: false);
+            orbit.enabled = true;
+            placement.enabled = true;
+            planner.enabled = true;
+            SetCursorLocked(false);
+            return true;
+        }
+
+        public void ExitPlacement()
+        {
+            if (!IsInPlacement) return;
+            IsInPlacement = false;
+            planner.SetFullCatalogueOpen(false);
+            planner.SetStageSelectOpen(false);
+            planner.enabled = false;
+            placement.enabled = false;
+            orbit.enabled = false;
+            placementTargets = placement.ShowTargets;
+            placementRoof = visibility.RoofVisible;
+            placementWalls = visibility.WallsVisible;
+            placement.ShowTargets = false;
+            placement.Cancel();
+            visibility.SetRoofVisible(true);
+            visibility.SetWallsVisible(true);
+            ApplyFirstPersonView();
+            SetCursorLocked(true);
+        }
+
+        private void ReturnToGate()
+        {
+            player.enabled = false;
+            player.transform.position = playerStart;
+            player.enabled = true;
+            verticalSpeed = 0f;
+            yaw = startYaw;
+            pitch = 0f;
+        }
+
+        private void ApplyFirstPersonView() => worldCamera.transform.SetPositionAndRotation(
+            player.transform.position + EyeOffset, Quaternion.Euler(pitch, yaw, 0f));
+
+        private void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+            skipMouseDelta = locked;
+        }
+
+        private void RefreshHud(string interaction = null) => hud.Show(Day, Phase,
+            Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, Cursor.lockState == CursorLockMode.Locked, interaction);
+
+        private void OnDisable()
+        {
+            if (player != null) SetCursorLocked(false);
+        }
+    }
+}
