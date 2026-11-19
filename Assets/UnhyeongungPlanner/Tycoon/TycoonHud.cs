@@ -8,6 +8,7 @@ namespace Unhyeongung.Tycoon
         private readonly TMP_Text status;
         private readonly TMP_Text controls;
         private readonly TMP_Text summary;
+        private readonly TMP_Text delivery;
         private readonly TMP_Text reticle;
         private readonly TMP_Text prompt;
         private int lastDay, lastSeconds = -1;
@@ -27,13 +28,15 @@ namespace Unhyeongung.Tycoon
 
             status = Label(canvasRoot.transform, "Day State", font, new Vector2(.5f, 1f), new Vector2(0f, -27f), 20f);
             summary = Label(canvasRoot.transform, "Operation Summary", font, new Vector2(.5f, 1f), new Vector2(0f, -54f), 16f);
+            delivery = Label(canvasRoot.transform, "Delivery", font, new Vector2(.5f, 1f), new Vector2(0f, -80f), 16f);
+            delivery.color = new Color(.99f, .84f, .50f);
             controls = Label(canvasRoot.transform, "Controls", font, new Vector2(.5f, 0f), new Vector2(0f, 22f), 15f);
             reticle = Label(canvasRoot.transform, "Aim", font, new Vector2(.5f, .5f), Vector2.zero, 23f);
             reticle.text = "+";
             prompt = Label(canvasRoot.transform, "Interaction", font, new Vector2(.5f, .5f), new Vector2(0f, -36f), 18f);
         }
 
-        public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string action)
+        public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string action)
         {
             if (day != lastDay || phase != lastPhase || seconds != lastSeconds)
             {
@@ -51,6 +54,7 @@ namespace Unhyeongung.Tycoon
             }
 
             summary.text = overview;
+            delivery.text = modal || placement ? string.Empty : deliveryStatus ?? string.Empty;
             const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
             controls.text = modal ? string.Empty : placement ? "Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
                 : phase == TycoonDayController.DayPhase.BeforeOpening ? walking + "  ·  B  현장 상점  ·  Tab  가구 배치"

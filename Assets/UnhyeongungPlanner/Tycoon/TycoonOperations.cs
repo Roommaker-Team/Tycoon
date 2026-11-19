@@ -16,6 +16,7 @@ namespace Unhyeongung.Tycoon
         private readonly TycoonOperationConfig config;
         private readonly PlacementController placement;
         private readonly Dictionary<FurnitureDefinition, int> owned = new Dictionary<FurnitureDefinition, int>();
+        private readonly Dictionary<FurnitureDefinition, int> localPurchases = new Dictionary<FurnitureDefinition, int>();
         private readonly Dictionary<FurnitureDefinition, TycoonOperationConfig.StockItem> items =
             new Dictionary<FurnitureDefinition, TycoonOperationConfig.StockItem>();
 
@@ -54,7 +55,8 @@ namespace Unhyeongung.Tycoon
         }
 
         public int Owned(FurnitureDefinition furniture) => owned.TryGetValue(furniture, out int count) ? count : 0;
-        public int Stock(TycoonOperationConfig.StockItem item) => item.Stock - Owned(item.Furniture);
+        public int Stock(TycoonOperationConfig.StockItem item) =>
+            item.Stock - (localPurchases.TryGetValue(item.Furniture, out int count) ? count : 0);
         public int Available(FurnitureDefinition furniture) => Mathf.Max(0, Owned(furniture) - CountPlaced(furniture, true));
         public bool CanBuy(TycoonOperationConfig.StockItem item)
         {
@@ -70,9 +72,25 @@ namespace Unhyeongung.Tycoon
         public bool TryBuy(FurnitureDefinition furniture)
         {
             if (furniture == null || !items.TryGetValue(furniture, out var item) || !CanBuy(item)) return false;
-            owned[furniture] = Owned(furniture) + 1;
+            localPurchases[furniture] = item.Stock - Stock(item) + 1;
+            ReceiveFurniture(furniture);
             Cash -= item.Price;
             Purchases += item.Price;
+            return true;
+        }
+
+        public void ReceiveFurniture(FurnitureDefinition furniture)
+        {
+            owned[furniture] = Owned(furniture) + 1;
+        }
+
+        public bool TryPayForOrder(int price)
+        {
+            if (Report == null || Cash < price) return false;
+            Cash -= price;
+            Purchases += price;
+            Report.Cash = Cash;
+            Report.Purchases = Purchases;
             return true;
         }
 
@@ -162,7 +180,7 @@ namespace Unhyeongung.Tycoon
 
         public string PlacementError(FurnitureInstance furniture, Bounds bounds)
         {
-            if (!items.TryGetValue(furniture.Definition, out var item)) return "현장 상점에서 판매하는 물품만 놓을 수 있습니다.";
+            if (!items.TryGetValue(furniture.Definition, out var item)) return "운영 목록에 있는 물품만 놓을 수 있습니다.";
             var contact = furniture.transform.TransformPoint(furniture.Definition.PivotToBase);
             var point = new Vector2(contact.x, contact.z);
             if (item.Kind == ItemKind.Exhibition)

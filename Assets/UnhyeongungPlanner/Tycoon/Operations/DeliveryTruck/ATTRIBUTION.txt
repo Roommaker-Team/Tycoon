@@ -1,0 +1,5 @@
+Three-axle flatbed truck (Vehicle Collection HD: Cars, Planes and Boats) by 3D Assets
+Asset: https://3dassets.dev/assets/transport-collection-hd-flatbed-truck-5ac03ec8
+Source GLB: https://cdn.3dassets.dev/assets/18682/v1/model.glb
+License: CC0 1.0 Universal · https://creativecommons.org/publicdomain/zero/1.0/
+Converted to Unity meshes and URP materials. Scaled to fit the medium-duty delivery truck, with a relocated tailgate hinge and game colliders.

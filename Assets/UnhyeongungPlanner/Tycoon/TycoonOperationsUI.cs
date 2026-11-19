@@ -15,18 +15,22 @@ namespace Unhyeongung.Tycoon
         private static readonly Color ActionColor = new Color(.19f, .33f, .28f);
         private readonly TMP_FontAsset font;
         private readonly GameObject root;
-        private readonly RectTransform shop, settlement;
+        private readonly RectTransform shop, settlement, orders;
         private readonly TMP_Text cash, ticket, forecast, closeDetails, reportTitle, reportStats;
         private readonly UnityEngine.UI.Button[] buyButtons, placeButtons;
         private readonly TMP_Text[] stockLabels;
         private readonly UnityEngine.UI.Button repairButton;
         private readonly TMP_Text repairStatus;
+        private readonly TMP_Text orderBalance, orderArrival;
+        private readonly UnityEngine.UI.Button[] orderButtons, unloadPlaceButtons;
+        private readonly TMP_Text[] orderLabels;
         private readonly TycoonOperationConfig config;
 
         public bool Visible => root.activeSelf;
 
         public TycoonOperationsUI(Transform parent, TMP_FontAsset font, TycoonOperationConfig config,
-            Action dismiss, Action<FurnitureDefinition> buy, Action<FurnitureDefinition> place, Action<int> adjust, Action repair)
+            Action dismiss, Action<FurnitureDefinition> buy, Action<FurnitureDefinition> place, Action<int> adjust, Action repair,
+            Action showOrders, Action backToReport, Action<TycoonOperationConfig.StockItem> placeOrder)
         {
             this.font = font;
             this.config = config;
@@ -78,7 +82,29 @@ namespace Unhyeongung.Tycoon
             reportStats = Text(settlement, "", 0f, 41f, 418f, 280f, 20f, Paper, TextAlignmentOptions.MidlineLeft);
             repairStatus = Text(settlement, "", 0f, -106f, 500f, 34f, 17f, Muted);
             repairButton = Button(settlement, $"기와 수리 {config.RoofRepairCost:N0}원", 0f, -147f, 228f, repair);
-            Button(settlement, "현장으로 돌아가기", 0f, -221f, 228f, dismiss);
+            Button(settlement, "가구 주문·배치", -125f, -221f, 220f, showOrders);
+            Button(settlement, "현장으로 돌아가기", 125f, -221f, 220f, dismiss);
+
+            orders = Panel(backdrop, "가구 주문", new Vector2(760f, 590f));
+            Text(orders, "가구 주문·배치", -207f, 251f, 265f, 40f, 27f, Paper, TextAlignmentOptions.MidlineLeft);
+            Button(orders, "정산으로 돌아가기", 247f, 251f, 174f, backToReport);
+            orderBalance = Text(orders, "", 0f, 207f, 670f, 33f, 18f, Paper, TextAlignmentOptions.MidlineLeft);
+            orderButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
+            unloadPlaceButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
+            orderLabels = new TMP_Text[config.Catalogue.Length];
+            for (int i = 0; i < config.Catalogue.Length; ++i)
+            {
+                var item = config.Catalogue[i];
+                var row = Rect(orders, item.Furniture.name, new Vector2(0f, 152f - i * 56f), new Vector2(670f, 49f));
+                row.gameObject.AddComponent<UnityEngine.UI.Image>().color = Surface;
+                Text(row, item.Furniture.DisplayName, -177f, 9f, 285f, 23f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
+                orderLabels[i] = Text(row, "", -155f, -12f, 329f, 20f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
+                orderButtons[i] = Button(row, $"주문 {item.Price:N0}원", 105f, 0f, 149f, () => placeOrder(item));
+                unloadPlaceButtons[i] = Button(row, "배치", 250f, 0f, 100f, () => place(item.Furniture));
+            }
+            orderArrival = Text(orders, "", 0f, -207f, 670f, 30f, 18f, Paper, TextAlignmentOptions.MidlineLeft);
+            Text(orders, "짐칸에서 상자를 들어 정문 밖 인수 구역에 놓으세요.", 0f, -248f, 670f, 32f, 16f, Muted,
+                TextAlignmentOptions.MidlineLeft);
             Hide();
         }
 
@@ -87,6 +113,7 @@ namespace Unhyeongung.Tycoon
             root.SetActive(true);
             shop.gameObject.SetActive(true);
             settlement.gameObject.SetActive(false);
+            orders.gameObject.SetActive(false);
             cash.text = $"잔액 {operations.Cash:N0}원    ·    기본 물품 설치 {operations.InstalledBasics}/{operations.RequiredCount}";
             for (int i = 0; i < config.Catalogue.Length; ++i)
             {
@@ -107,13 +134,32 @@ namespace Unhyeongung.Tycoon
             root.SetActive(true);
             shop.gameObject.SetActive(false);
             settlement.gameObject.SetActive(true);
+            orders.gameObject.SetActive(false);
             reportTitle.text = $"{report.Day}일차 정산";
             repairStatus.text = roofDamaged
                 ? (report.Cash >= config.RoofRepairCost ? "노안당 기와 파손 · 전각 매력도 감소" : "노안당 기와 파손 · 수리비 부족")
                 : report.Repairs > 0 ? "노안당 기와 수리 완료" : string.Empty;
             repairButton.gameObject.SetActive(roofDamaged);
             repairButton.interactable = roofDamaged && report.Cash >= config.RoofRepairCost;
-            reportStats.text = $"입장객  {report.Admitted}명\n입장 수익  {report.AdmissionRevenue:N0}원\n체험 수익  {report.ExperienceRevenue:N0}원\n구매 비용  {report.Purchases:N0}원\n수리 비용  {report.Repairs:N0}원\n\n잔액  {report.Cash:N0}원\n다음 날 예상 방문객  {report.Forecast}명";
+            reportStats.text = $"입장객  {report.Admitted}명\n입장 수익  {report.AdmissionRevenue:N0}원\n체험 수익  {report.ExperienceRevenue:N0}원\n구매·주문 비용  {report.Purchases:N0}원\n수리 비용  {report.Repairs:N0}원\n\n잔액  {report.Cash:N0}원\n다음 날 예상 방문객  {report.Forecast}명";
+        }
+
+        public void ShowOrders(TycoonOperations operations, TycoonDelivery delivery, int day)
+        {
+            root.SetActive(true);
+            shop.gameObject.SetActive(false);
+            settlement.gameObject.SetActive(false);
+            orders.gameObject.SetActive(true);
+            orderBalance.text = $"잔액 {operations.Cash:N0}원    ·    추가 주문 가능 {delivery.RemainingCapacity}개";
+            orderArrival.text = $"새 주문은 {day + 1}일차 개장 중 도착합니다.";
+            for (int i = 0; i < config.Catalogue.Length; ++i)
+            {
+                var item = config.Catalogue[i];
+                int ready = operations.Available(item.Furniture);
+                orderLabels[i].text = $"미인수 {delivery.Pending(item.Furniture)}개    ·    배치 가능 {ready}개";
+                orderButtons[i].interactable = delivery.CanOrder(item, day);
+                unloadPlaceButtons[i].interactable = ready > 0 && !delivery.IsCarrying;
+            }
         }
 
         public void Hide()

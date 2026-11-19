@@ -35,6 +35,11 @@ namespace Unhyeongung.Tycoon
         public int ExhibitWaypoint;
         public Vector3 InteriorStop;
         public Vector3 SlipperStation, RestrictedSpot, TouchSpot, RoofPatch;
+        public TycoonDeliveryVehicle DeliveryTruck;
+        public Vector3 DeliveryStart = new Vector3(-36.5f, 0f, 18.65f);
+        public Vector3 DeliveryParking = new Vector3(-28f, 0f, 18.65f);
+        public Vector3 DeliveryHandoff = new Vector3(-33.2f, 0f, 18.65f);
+        [Min(0f)] public float DeliveryDelay = 12f;
         [Min(1)] public int RoofRepairCost = 8000;
         [Range(0f, 1f)] public float LaterRoofDamageChance = .12f;
     }

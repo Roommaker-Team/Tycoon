@@ -86,5 +86,10 @@ MonoBehaviour:
   RestrictedSpot: {x: -36.22, y: 0.942, z: -8.8}
   TouchSpot: {x: -36.25, y: 0.942, z: -7.12}
   RoofPatch: {x: -37.57, y: 3.536, z: -8.1}
+  DeliveryTruck: {fileID: 2236041933472572522, guid: 0af9bbb13bf83b544a799884fab63a48, type: 3}
+  DeliveryStart: {x: -36.5, y: 0, z: 18.65}
+  DeliveryParking: {x: -28, y: 0, z: 18.65}
+  DeliveryHandoff: {x: -33.2, y: 0, z: 18.65}
+  DeliveryDelay: 12
   RoofRepairCost: 8000
   LaterRoofDamageChance: 0.12

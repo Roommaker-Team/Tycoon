@@ -25,7 +25,8 @@ namespace Unhyeongung.Tycoon
         public int Day { get; private set; } = 1;
         public float RemainingOpenSeconds { get; private set; }
         public bool IsInPlacement { get; private set; }
-        public bool CanEnterPlacement => Phase == DayPhase.BeforeOpening || Phase == DayPhase.AfterClosing;
+        public bool CanEnterPlacement => (Phase == DayPhase.BeforeOpening || Phase == DayPhase.AfterClosing) &&
+            delivery?.IsCarrying != true;
 
         private const float Gravity = 20f;
         private const float GroundStickSpeed = 2f;
@@ -138,6 +139,10 @@ namespace Unhyeongung.Tycoon
                     else if (interact) InteractWithGate();
                     interaction = GatePrompt();
                 }
+                else if (delivery.TryInteract(hit.collider, interact, out var deliveryAction))
+                {
+                    interaction = deliveryAction;
+                }
                 else if (visitors.TryInteract(hit.collider, interact, out var visitorAction))
                 {
                     interaction = visitorAction;
@@ -241,6 +246,7 @@ namespace Unhyeongung.Tycoon
                     if (operations.Report == null) return;
                     ++Day;
                     operations.StartNextDay();
+                    delivery.StartNextDay();
                     cleaning.StartDay(false);
                     Phase = DayPhase.BeforeOpening;
                     ReturnToGate();
@@ -307,7 +313,7 @@ namespace Unhyeongung.Tycoon
 
         private void RefreshHud(string interaction = null) => hud.Show(Day, Phase,
             Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, Cursor.lockState == CursorLockMode.Locked,
-            operationsUI.Visible, OperationSummary(), interaction);
+            operationsUI.Visible, OperationSummary(), delivery.Status(Day), interaction);
 
         private void OnDisable()
         {
