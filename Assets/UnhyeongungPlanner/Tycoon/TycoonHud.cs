@@ -47,7 +47,7 @@ namespace Unhyeongung.Tycoon
                 status.text = $"{day}일차  ·  {label}";
             }
 
-            const string walking = "WASD  이동  ·  마우스  시점  ·  Esc  커서 놓기";
+            const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
             controls.text = placement ? "Tab  1인칭으로 돌아가기"
                 : phase == TycoonDayController.DayPhase.Open ? walking + "  ·  개장 중 배치 불가"
                 : walking + "  ·  Tab  가구 배치";

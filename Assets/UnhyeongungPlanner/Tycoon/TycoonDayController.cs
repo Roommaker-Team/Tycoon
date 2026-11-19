@@ -16,6 +16,8 @@ namespace Unhyeongung.Tycoon
         [SerializeField] private BoxCollider gateTarget;
         [SerializeField, Min(1f)] private float openingSeconds = 240f;
         [SerializeField, Min(0.1f)] private float walkSpeed = 3.5f;
+        [SerializeField, Range(0.05f, 0.45f)] private float stepHeight = 0.4f;
+        [SerializeField, Min(0.1f)] private float jumpHeight = 0.75f;
         [SerializeField, Min(0.01f)] private float lookSensitivity = 0.12f;
         [SerializeField, Min(0.1f)] private float interactionDistance = 3.2f;
 
@@ -25,6 +27,9 @@ namespace Unhyeongung.Tycoon
         public bool IsInPlacement { get; private set; }
         public bool CanEnterPlacement => Phase != DayPhase.Open;
 
+        private const float Gravity = 20f;
+        private const float GroundStickSpeed = 2f;
+        private const float TerminalFallSpeed = 30f;
         private static readonly Vector3 EyeOffset = Vector3.up * 1.56f;
         private RoomPlannerUI planner;
         private PlacementController placement;
@@ -70,7 +75,7 @@ namespace Unhyeongung.Tycoon
             player.height = 1.7f;
             player.radius = 0.24f;
             player.center = Vector3.up * 0.85f;
-            player.stepOffset = 0.4f;
+            player.stepOffset = stepHeight;
             player.skinWidth = 0.035f;
             player.minMoveDistance = 0f;
             yaw = startYaw;
@@ -159,10 +164,27 @@ namespace Unhyeongung.Tycoon
             }
             move = Vector2.ClampMagnitude(move, 1f);
             Vector3 walking = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y) * walkSpeed;
-            verticalSpeed = player.isGrounded ? -2f : Mathf.Max(-30f, verticalSpeed - 20f * deltaTime);
-            player.Move((walking + Vector3.up * verticalSpeed) * deltaTime);
+            MovePlayer(walking, keys != null && keys.spaceKey.wasPressedThisFrame, deltaTime);
             if (player.transform.position.y < playerStart.y - 4f) ReturnToGate();
             ApplyFirstPersonView();
+        }
+
+        private void MovePlayer(Vector3 walking, bool jumpPressed, float deltaTime)
+        {
+            bool grounded = player.isGrounded && verticalSpeed <= 0f;
+            bool jumping = grounded && jumpPressed;
+            player.stepOffset = grounded && !jumping ? stepHeight : 0f;
+
+            if (jumping) verticalSpeed = Mathf.Sqrt(2f * Gravity * jumpHeight);
+            else if (grounded) verticalSpeed = -GroundStickSpeed;
+
+            float nextSpeed = Mathf.Max(-TerminalFallSpeed, verticalSpeed - Gravity * deltaTime);
+            float rise = (verticalSpeed + nextSpeed) * (0.5f * deltaTime);
+            var collisions = player.Move(walking * deltaTime + Vector3.up * rise);
+            verticalSpeed = nextSpeed;
+            if (((collisions & CollisionFlags.Above) != 0 && verticalSpeed > 0f) ||
+                ((collisions & CollisionFlags.Below) != 0 && verticalSpeed < 0f))
+                verticalSpeed = 0f;
         }
 
         private void AdvanceClock(float deltaTime)
