@@ -7,9 +7,9 @@ namespace Unhyeongung.Tycoon
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RoomPlannerUI))]
-    public sealed class TycoonDayController : MonoBehaviour
+    public sealed partial class TycoonDayController : MonoBehaviour
     {
-        public enum DayPhase { BeforeOpening, Open, AfterClosing }
+        public enum DayPhase { BeforeOpening, Open, Closing, AfterClosing }
 
         [SerializeField] private Vector3 playerStart;
         [SerializeField] private float startYaw = -90f;
@@ -25,7 +25,7 @@ namespace Unhyeongung.Tycoon
         public int Day { get; private set; } = 1;
         public float RemainingOpenSeconds { get; private set; }
         public bool IsInPlacement { get; private set; }
-        public bool CanEnterPlacement => Phase != DayPhase.Open;
+        public bool CanEnterPlacement => Phase == DayPhase.BeforeOpening || Phase == DayPhase.AfterClosing;
 
         private const float Gravity = 20f;
         private const float GroundStickSpeed = 2f;
@@ -50,13 +50,15 @@ namespace Unhyeongung.Tycoon
             orbit = planner.Orbit;
             visibility = planner.Visibility;
             worldCamera = placement != null ? placement.WorldCamera : null;
-            if (placement == null || orbit == null || visibility == null || worldCamera == null || gateTarget == null)
+            if (placement == null || orbit == null || visibility == null || worldCamera == null || gateTarget == null ||
+                operationConfig == null || courtyardGround == null)
             {
-                Debug.LogError("Tycoon needs the planner, camera, building visibility and gate target.", this);
+                Debug.LogError("Tycoon needs the planner, camera, gate, courtyard ground and operation configuration.", this);
                 enabled = false;
                 return;
             }
 
+            ConfigureOperations();
             planner.ShowStageSelectOnStart = false;
             planner.enabled = false;
             placement.enabled = false;
@@ -85,6 +87,7 @@ namespace Unhyeongung.Tycoon
         private void Start()
         {
             hud = new TycoonHud(transform, planner.Font);
+            StartOperations();
             SetCursorLocked(true);
             RefreshHud();
         }
@@ -92,7 +95,13 @@ namespace Unhyeongung.Tycoon
         private void Update()
         {
             AdvanceClock(Time.deltaTime);
+            TickOperations(Time.deltaTime);
             var keys = Keyboard.current;
+            if (HandleOperationsInput(keys))
+            {
+                RefreshHud();
+                return;
+            }
             if (keys != null && keys.tabKey.wasPressedThisFrame)
             {
                 if (IsInPlacement) ExitPlacement();
@@ -125,8 +134,13 @@ namespace Unhyeongung.Tycoon
                 bool interact = keys != null && keys.eKey.wasPressedThisFrame;
                 if (hit.collider == gateTarget)
                 {
-                    if (interact) InteractWithGate();
-                    else interaction = GatePrompt();
+                    if (keys != null && keys.fKey.wasPressedThisFrame) AdmitVisitor();
+                    else if (interact) InteractWithGate();
+                    interaction = GatePrompt();
+                }
+                else if (cleaning.TryInteract(hit.collider, interact, out var cleaningAction))
+                {
+                    if (!interact) interaction = cleaningAction;
                 }
                 else if (CanEnterPlacement && hit.collider.GetComponentInParent<FurnitureInstance>() is FurnitureInstance furniture)
                 {
@@ -142,6 +156,7 @@ namespace Unhyeongung.Tycoon
             // Start the preview after the planner's Update, so the interaction key does not rotate it.
             if (IsInPlacement && furnitureToMove != null) placement.BeginMove(furnitureToMove);
             furnitureToMove = null;
+            UpdateBinRange();
         }
 
         private void MoveAndLook(Keyboard keys, Mouse mouse, float deltaTime)
@@ -191,13 +206,14 @@ namespace Unhyeongung.Tycoon
         {
             if (Phase != DayPhase.Open) return;
             RemainingOpenSeconds = Mathf.Max(0f, RemainingOpenSeconds - deltaTime);
-            if (RemainingOpenSeconds == 0f) Phase = DayPhase.AfterClosing;
+            if (RemainingOpenSeconds == 0f) BeginClosing();
         }
 
         private string GatePrompt() => Phase switch
         {
-            DayPhase.BeforeOpening => "E  정문에서 개장",
-            DayPhase.Open => "E  정문에서 폐장",
+            DayPhase.BeforeOpening => operations.CanOpen(Day) ? "E  정문에서 개장" : "B  현장 상점 · 기본 물품을 설치하면 개장할 수 있습니다.",
+            DayPhase.Open => visitors.CanAdmit ? $"F  입장 처리 ({operations.TicketPrice:N0}원)   ·   E  폐장" : "대기 손님이 도착하면 F로 입장   ·   E  폐장",
+            DayPhase.Closing => "관람객이 퇴장 중입니다.",
             _ => "E  퇴근하고 다음 날 시작"
         };
 
@@ -206,15 +222,20 @@ namespace Unhyeongung.Tycoon
             switch (Phase)
             {
                 case DayPhase.BeforeOpening:
+                    if (!operations.CanOpen(Day)) return;
+                    operations.Open(Day, Appeal());
+                    visitors.Open(operations.OpeningDemand);
                     RemainingOpenSeconds = openingSeconds;
                     Phase = DayPhase.Open;
                     break;
                 case DayPhase.Open:
-                    RemainingOpenSeconds = 0f;
-                    Phase = DayPhase.AfterClosing;
+                    BeginClosing();
                     break;
                 case DayPhase.AfterClosing:
+                    if (operations.Report == null) return;
                     ++Day;
+                    operations.StartNextDay();
+                    cleaning.StartDay(false);
                     Phase = DayPhase.BeforeOpening;
                     ReturnToGate();
                     ApplyFirstPersonView();
@@ -279,7 +300,8 @@ namespace Unhyeongung.Tycoon
         }
 
         private void RefreshHud(string interaction = null) => hud.Show(Day, Phase,
-            Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, Cursor.lockState == CursorLockMode.Locked, interaction);
+            Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, Cursor.lockState == CursorLockMode.Locked,
+            operationsUI.Visible, OperationSummary(), interaction);
 
         private void OnDisable()
         {

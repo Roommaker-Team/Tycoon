@@ -87,6 +87,8 @@ namespace Unhyeongung.Placement
         sealed class Card
         {
             public FurnitureDefinition Definition;
+            public TMP_Text Details;
+            public string DefaultDetails;
             public GameObject Root;
             public UnityEngine.UI.Image Background;
             public UnityEngine.UI.Button Button;
@@ -534,7 +536,10 @@ namespace Unhyeongung.Placement
             {
                 bool selected = Controller != null && Controller.SelectedDefinition == card.Definition;
                 card.Background.color = selected ? selectedTint : surfaceTint;
-                card.Button.interactable = card.Definition != null && card.Definition.Prefab != null;
+                var stock = Controller != null ? Controller.AvailableStock : null;
+                int available = stock != null && card.Definition != null ? stock(card.Definition) : 0;
+                card.Button.interactable = card.Definition != null && card.Definition.Prefab != null && (stock == null || available > 0);
+                Set(card.Details, stock == null ? card.DefaultDetails : available > 0 ? $"배치 가능 {available}개" : "배치 가능 재고 없음");
             }
         }
 
@@ -585,9 +590,10 @@ namespace Unhyeongung.Placement
             var title = Label(cardRoot, definition != null ? definition.DisplayName : "연결되지 않은 항목", 19, textPrimary,
                 new Vector2(82, -8), new Vector2(150, 64), FontStyles.Bold);
             title.alignment = TextAlignmentOptions.TopLeft;
-            Label(cardRoot, definition != null && definition.Prefab != null ? definition.Category : "프리팹 연결 대기",
-                18, textSecondary, new Vector2(82, -74), new Vector2(150, 31));
-            return new Card { Definition = definition, Root = cardRoot.gameObject, Background = background, Button = button };
+            string category = definition != null && definition.Prefab != null ? definition.Category : "프리팹 연결 대기";
+            var details = Label(cardRoot, category, 17, textSecondary, new Vector2(82, -74), new Vector2(150, 31));
+            return new Card { Definition = definition, Root = cardRoot.gameObject, Background = background, Button = button,
+                Details = details, DefaultDetails = category };
         }
 
         Card CreateModalCard(FurnitureDefinition definition, int order)
@@ -619,8 +625,9 @@ namespace Unhyeongung.Placement
                 Vector3 cm = definition.Footprint * 100f;
                 meta = $"{definition.Category}  ·  {cm.x:0}×{cm.z:0}×{cm.y:0}cm";
             }
-            Label(cardRoot, meta, 16, textSecondary, new Vector2(16, -186), new Vector2(214, 28));
-            return new Card { Definition = definition, Root = cardRoot.gameObject, Background = background, Button = button };
+            var details = Label(cardRoot, meta, 16, textSecondary, new Vector2(16, -186), new Vector2(214, 28));
+            return new Card { Definition = definition, Root = cardRoot.gameObject, Background = background, Button = button,
+                Details = details, DefaultDetails = meta };
         }
 
         void PopulateIcon(RectTransform iconRoot, FurnitureDefinition definition, int order, float fallbackFontSize)

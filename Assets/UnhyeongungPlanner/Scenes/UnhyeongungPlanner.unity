@@ -285102,6 +285102,8 @@ MonoBehaviour:
   walkSpeed: 3.5
   lookSensitivity: 0.12
   interactionDistance: 3.2
+  operationConfig: {fileID: 11400000, guid: 9d382198eb9fda84bbb247996718d2cd, type: 2}
+  courtyardGround: {fileID: 1190075401}
 --- !u!1 &2130012302
 GameObject:
   m_ObjectHideFlags: 0

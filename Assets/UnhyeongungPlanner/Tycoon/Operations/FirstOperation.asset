@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e56ee01a91188fe478278aacc4400e31, type: 3}
+  m_Name: FirstOperation
+  m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Tycoon.TycoonOperationConfig
+  StartingFunds: 60000
+  DefaultAdmission: 3000
+  FirstDayVisitors: 8
+  DailyVisitorLimit: 24
+  ArrivalInterval: 5
+  Catalogue:
+  - Furniture: {fileID: 11400000, guid: c9300ee9318cc694296158c9956ba956, type: 2}
+    Kind: 0
+    Price: 12000
+    Stock: 1
+    RequiredForOpening: 1
+  - Furniture: {fileID: 11400000, guid: 598056ad14af7a144bc4b98ae64e92c8, type: 2}
+    Kind: 0
+    Price: 9000
+    Stock: 1
+    RequiredForOpening: 1
+  - Furniture: {fileID: 11400000, guid: 3bbec75d30e7fe04a9ae905eca4f787a, type: 2}
+    Kind: 0
+    Price: 11000
+    Stock: 1
+    RequiredForOpening: 1
+  - Furniture: {fileID: 11400000, guid: ba2fae4b1c0f7ce4aa0a9981c140de4e, type: 2}
+    Kind: 1
+    Price: 6000
+    Stock: 1
+    RequiredForOpening: 1
+  - Furniture: {fileID: 11400000, guid: 8111cbdcb77026f4dadb43f04dfe81a6, type: 2}
+    Kind: 2
+    Price: 11000
+    Stock: 3
+    RequiredForOpening: 0
+  - Furniture: {fileID: 11400000, guid: f537400f1ca66fb4f867dd488c7e8038, type: 2}
+    Kind: 3
+    Price: 7500
+    Stock: 2
+    RequiredForOpening: 0
+  VisitorPrefabs:
+  - {fileID: 3057630914374661939, guid: 0543d3c2c085af247804a87f36aaf079, type: 3}
+  - {fileID: 5877778931459756694, guid: b300a7169b8b7554bb2be9cb503c76a7, type: 3}
+  QueueHead: {x: -23.5, y: 0, z: 15.4}
+  TourRoute:
+  - {x: -22.35, y: 0, z: 14.15}
+  - {x: -16.75, y: 0, z: 14.15}
+  - {x: -16.75, y: 0, z: 14.25}
+  - {x: 29, y: 0, z: 14.25}
+  - {x: 29, y: 0, z: 15.25}
+  - {x: 50.75, y: 0, z: 15.25}
+  - {x: 50.75, y: 0, z: -18.5}
+  - {x: -42.5, y: 0, z: -18.5}
+  - {x: -42.5, y: 0, z: -14.25}
+  - {x: -42.25, y: 0, z: -14.25}
+  - {x: -42.25, y: 0, z: -14}
+  - {x: -39.25, y: 0, z: -14}
+  - {x: -39.25, y: 0, z: -8}
+  - {x: -40.5, y: 0, z: -8}
+  RestArea: {x: -41.5, y: 0, z: -8}
+  SignArea: {x: -40, y: 0, z: -9.7}
+  LeafAreas:
+  - {x: -23.45, y: 0, z: 13.2}
+  - {x: -41.8, y: 0, z: -7.5}
+  - {x: -41.1, y: 0, z: -6.1}

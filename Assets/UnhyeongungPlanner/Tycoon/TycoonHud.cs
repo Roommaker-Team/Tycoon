@@ -7,6 +7,7 @@ namespace Unhyeongung.Tycoon
     {
         private readonly TMP_Text status;
         private readonly TMP_Text controls;
+        private readonly TMP_Text summary;
         private readonly TMP_Text reticle;
         private readonly TMP_Text prompt;
         private int lastDay, lastSeconds = -1;
@@ -25,13 +26,14 @@ namespace Unhyeongung.Tycoon
             scaler.matchWidthOrHeight = 0.5f;
 
             status = Label(canvasRoot.transform, "Day State", font, new Vector2(.5f, 1f), new Vector2(0f, -27f), 20f);
+            summary = Label(canvasRoot.transform, "Operation Summary", font, new Vector2(.5f, 1f), new Vector2(0f, -54f), 16f);
             controls = Label(canvasRoot.transform, "Controls", font, new Vector2(.5f, 0f), new Vector2(0f, 22f), 15f);
             reticle = Label(canvasRoot.transform, "Aim", font, new Vector2(.5f, .5f), Vector2.zero, 23f);
             reticle.text = "+";
             prompt = Label(canvasRoot.transform, "Interaction", font, new Vector2(.5f, .5f), new Vector2(0f, -36f), 18f);
         }
 
-        public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, string action)
+        public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string action)
         {
             if (day != lastDay || phase != lastPhase || seconds != lastSeconds)
             {
@@ -42,17 +44,20 @@ namespace Unhyeongung.Tycoon
                 {
                     TycoonDayController.DayPhase.BeforeOpening => "개장 전",
                     TycoonDayController.DayPhase.Open => $"개장 중  {seconds / 60:00}:{seconds % 60:00}",
+                    TycoonDayController.DayPhase.Closing => "폐장 · 퇴장 중",
                     _ => "폐장 후"
                 };
                 status.text = $"{day}일차  ·  {label}";
             }
 
+            summary.text = overview;
             const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
-            controls.text = placement ? "Tab  1인칭으로 돌아가기"
-                : phase == TycoonDayController.DayPhase.Open ? walking + "  ·  개장 중 배치 불가"
-                : walking + "  ·  Tab  가구 배치";
-            reticle.enabled = !placement && locked;
-            prompt.text = placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
+            controls.text = modal ? string.Empty : placement ? "Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
+                : phase == TycoonDayController.DayPhase.BeforeOpening ? walking + "  ·  B  현장 상점  ·  Tab  가구 배치"
+                : phase == TycoonDayController.DayPhase.AfterClosing ? walking + "  ·  B  오늘의 정산  ·  Tab  가구 배치"
+                : walking + "  ·  정문에서 F  입장 처리";
+            reticle.enabled = !modal && !placement && locked;
+            prompt.text = modal || placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
         }
 
         private static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, Vector2 anchor, Vector2 position, float size)

@@ -31,6 +31,8 @@ namespace Unhyeongung.Placement
         public FurnitureInstance Preview { get; private set; }
         public List<FurnitureInstance> PlacedInstances = new List<FurnitureInstance>();
         public event Action Changed;
+        public Func<FurnitureDefinition, int> AvailableStock { get; set; }
+        public Func<FurnitureInstance, Bounds, string> PlacementError { get; set; }
         public string Status { get; private set; } = "가구를 선택해 배치를 시작하세요.";
         public float Completion { get; private set; }
         public int CompletedTargets { get; private set; }
@@ -165,6 +167,11 @@ namespace Unhyeongung.Placement
                 SetStatus("이 항목에는 배치할 프리팹이 연결되지 않았습니다.");
                 return;
             }
+            if (AvailableStock != null && AvailableStock(definition) <= 0)
+            {
+                SetStatus("B를 눌러 현장 상점에서 구입해 주세요.");
+                return;
+            }
             SelectedDefinition = definition;
             var root = Instantiate(definition.Prefab, FurnitureParent);
             root.name = definition.DisplayName + " · 배치 중";
@@ -287,13 +294,25 @@ namespace Unhyeongung.Placement
                     break;
                 }
             }
+            string error = CanPlace ? null : "다른 물체와 겹칩니다. 위치를 조정하세요.";
+            if (error == null && !movingExisting && AvailableStock != null && AvailableStock(SelectedDefinition) <= 0)
+                error = "배치할 수 있는 재고가 없습니다.";
+            if (error == null && PlacementError != null)
+            {
+                var root = Preview.transform;
+                var extents = previewLocalBounds.extents;
+                var worldExtents = Abs(root.TransformVector(extents.x, 0, 0)) + Abs(root.TransformVector(0, extents.y, 0)) +
+                    Abs(root.TransformVector(0, 0, extents.z));
+                error = PlacementError(Preview, new Bounds(root.TransformPoint(previewLocalBounds.center), 2f * worldExtents));
+            }
+            CanPlace = error == null;
             if (runtimePreviewMaterial != null)
             {
                 var color = CanPlace ? new Color(0.2f, 0.88f, 0.68f, 0.65f) : new Color(0.95f, 0.3f, 0.26f, 0.65f);
                 if (runtimePreviewMaterial.HasProperty("_BaseColor")) runtimePreviewMaterial.SetColor("_BaseColor", color);
                 if (runtimePreviewMaterial.HasProperty("_Color")) runtimePreviewMaterial.SetColor("_Color", color);
             }
-            SetStatus(CanPlace ? "클릭하여 배치 · Q / E 회전 · Esc 취소" : "다른 물체와 겹칩니다. 위치를 조정하세요.");
+            SetStatus(error ?? "클릭하여 배치 · Q / E 회전 · Esc 취소");
         }
 
         public bool Confirm()

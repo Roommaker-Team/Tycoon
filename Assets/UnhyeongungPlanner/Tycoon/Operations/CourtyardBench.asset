@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd18e47f34341f54d834d77eb3e2ffd9, type: 3}
+  m_Name: CourtyardBench
+  m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.FurnitureDefinition
+  Id: tycoon.courtyardbench
+  DisplayName: "\uB9C8\uB2F9 \uBCA4\uCE58"
+  Category: "\uAD00\uB78C \uC2DC\uC124"
+  Provenance:
+  Prefab: {fileID: 2922025281674158546, guid: b347374e36b926e479d8a392bca146d5, type: 3}
+  Footprint: {x: 1.46, y: 0.85, z: 0.47}
+  PivotToBase: {x: 0, y: 0, z: 0}
+  Icon: {fileID: 0}
