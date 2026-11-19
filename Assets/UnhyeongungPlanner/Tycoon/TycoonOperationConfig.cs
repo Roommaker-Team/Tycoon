@@ -21,9 +21,10 @@ namespace Unhyeongung.Tycoon
 
         [Min(1)] public int StartingFunds = 60000;
         [Min(1)] public int DefaultAdmission = 3000;
-        [Min(1)] public int FirstDayVisitors = 8;
-        [Min(1)] public int DailyVisitorLimit = 24;
-        [Min(0.5f)] public float ArrivalInterval = 5f;
+        [Min(1)] public int FirstDayVisitors = 16;
+        [Min(1)] public int DailyVisitorLimit = 48;
+        [Min(0.5f)] public float ArrivalInterval = 3.5f;
+        [Min(1)] public int QueueCapacity = 12;
         public StockItem[] Catalogue = Array.Empty<StockItem>();
         public GameObject[] VisitorPrefabs = Array.Empty<GameObject>();
         public Vector3 QueueHead = new Vector3(-23.5f, 0f, 15.4f);
@@ -31,5 +32,10 @@ namespace Unhyeongung.Tycoon
         public Vector3 RestArea = new Vector3(-41.5f, 0f, -8f);
         public Vector3 SignArea = new Vector3(-40f, 0f, -9.7f);
         public Vector3[] LeafAreas = Array.Empty<Vector3>();
+        public int ExhibitWaypoint;
+        public Vector3 InteriorStop;
+        public Vector3 SlipperStation, RestrictedSpot, TouchSpot, RoofPatch;
+        [Min(1)] public int RoofRepairCost = 8000;
+        [Range(0f, 1f)] public float LaterRoofDamageChance = .12f;
     }
 }

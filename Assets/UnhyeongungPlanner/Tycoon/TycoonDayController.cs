@@ -138,6 +138,10 @@ namespace Unhyeongung.Tycoon
                     else if (interact) InteractWithGate();
                     interaction = GatePrompt();
                 }
+                else if (visitors.TryInteract(hit.collider, interact, out var visitorAction))
+                {
+                    interaction = visitorAction;
+                }
                 else if (cleaning.TryInteract(hit.collider, interact, out var cleaningAction))
                 {
                     if (!interact) interaction = cleaningAction;
@@ -156,6 +160,7 @@ namespace Unhyeongung.Tycoon
             // Start the preview after the planner's Update, so the interaction key does not rotate it.
             if (IsInPlacement && furnitureToMove != null) placement.BeginMove(furnitureToMove);
             furnitureToMove = null;
+            visitors.ApplyPoses();
             UpdateBinRange();
         }
 
@@ -224,6 +229,7 @@ namespace Unhyeongung.Tycoon
                 case DayPhase.BeforeOpening:
                     if (!operations.CanOpen(Day)) return;
                     operations.Open(Day, Appeal());
+                    SetTourEntranceOpen(true);
                     visitors.Open(operations.OpeningDemand);
                     RemainingOpenSeconds = openingSeconds;
                     Phase = DayPhase.Open;

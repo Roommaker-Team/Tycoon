@@ -10,9 +10,17 @@ namespace Unhyeongung.Tycoon
     {
         [SerializeField] private TycoonOperationConfig operationConfig;
         [SerializeField] private GameObject courtyardGround;
+        [SerializeField] private GameObject[] tourEntranceDoors = Array.Empty<GameObject>();
+        [SerializeField] private MeshFilter tourEntranceWall;
+        [SerializeField] private MeshCollider tourEntranceCollision;
+        [SerializeField] private Mesh tourOpenWall;
+        [SerializeField] private Mesh tourOpenCollision;
+        [SerializeField] private Renderer tourSiteSign;
+        private Mesh closedTourWall, closedTourCollision;
         private TycoonOperations operations;
         private TycoonVisitors visitors;
         private TycoonCleaning cleaning;
+        private TycoonRoof roof;
         private TycoonOperationsUI operationsUI;
         private LineRenderer binRange;
         private Material binRangeMaterial;
@@ -22,8 +30,12 @@ namespace Unhyeongung.Tycoon
             var ground = courtyardGround.GetComponent<PlacementSurface>();
             if (ground == null) courtyardGround.AddComponent<PlacementSurface>();
             operations = new TycoonOperations(operationConfig, placement);
-            visitors = new TycoonVisitors(operationConfig, transform);
             cleaning = new TycoonCleaning(operationConfig, operations, placement, transform);
+            if (tourEntranceWall != null) closedTourWall = tourEntranceWall.sharedMesh;
+            if (tourEntranceCollision != null) closedTourCollision = tourEntranceCollision.sharedMesh;
+            var tours = new TycoonVisitorTours(operationConfig, operations, placement, tourSiteSign);
+            visitors = new TycoonVisitors(operationConfig, cleaning, tours, transform);
+            roof = new TycoonRoof(operationConfig, visibility, transform);
             placement.Catalogue = Array.ConvertAll(operationConfig.Catalogue, stock => stock.Furniture);
             placement.AvailableStock = operations.Available;
             placement.PlacementError = operations.PlacementError;
@@ -33,17 +45,18 @@ namespace Unhyeongung.Tycoon
         private void StartOperations()
         {
             operationsUI = new TycoonOperationsUI(transform, planner.Font, operationConfig, HideOperations,
-                Purchase, PlaceStock, AdjustTicket);
+                Purchase, PlaceStock, AdjustTicket, RepairRoof);
             cleaning.StartDay(true);
         }
 
-        private int Appeal() => operations.Appeal(cleaning.CleanScore);
+        private int Appeal() => operations.Appeal(cleaning.CleanScore, roof.AppealPenalty);
 
         private void TickOperations(float delta)
         {
-            visitors.Tick(delta, Phase == DayPhase.Open, cleaning.OnRestVisit);
+            visitors.Tick(delta, Phase == DayPhase.Open);
             if (Phase != DayPhase.Closing || visitors.InsideCount != 0) return;
             Phase = DayPhase.AfterClosing;
+            SetTourEntranceOpen(false);
             ShowOperations();
         }
 
@@ -65,8 +78,21 @@ namespace Unhyeongung.Tycoon
             if (Phase != DayPhase.BeforeOpening && Phase != DayPhase.AfterClosing) return;
             if (IsInPlacement) ExitPlacement();
             if (Phase == DayPhase.BeforeOpening) operationsUI.ShowShop(operations, Day, Appeal());
-            else operationsUI.ShowReport(operations.Settle(Day, Appeal()));
+            else ShowSettlement();
             SetCursorLocked(false);
+        }
+
+        private void ShowSettlement()
+        {
+            operationsUI.ShowReport(operations.Settle(Day, Appeal()), roof.IsDamaged);
+        }
+
+        private void RepairRoof()
+        {
+            if (Phase != DayPhase.AfterClosing || !roof.IsDamaged ||
+                !operations.TryPayForRepair(operationConfig.RoofRepairCost)) return;
+            roof.Repair();
+            ShowSettlement();
         }
 
         private void HideOperations()
@@ -118,20 +144,36 @@ namespace Unhyeongung.Tycoon
             visitors.Close();
         }
 
+        private void SetTourEntranceOpen(bool open)
+        {
+            foreach (var door in tourEntranceDoors)
+                if (door != null) door.SetActive(!open);
+            if (tourEntranceWall != null && tourOpenWall != null)
+                tourEntranceWall.sharedMesh = open ? tourOpenWall : closedTourWall;
+            if (tourEntranceCollision != null && tourOpenCollision != null)
+                tourEntranceCollision.sharedMesh = open ? tourOpenCollision : closedTourCollision;
+            Physics.SyncTransforms();
+        }
+
         private void AdmitVisitor()
         {
-            if (Phase == DayPhase.Open && visitors.CanAdmit && operations.RecordAdmission()) visitors.Admit();
+            if (Phase != DayPhase.Open || !visitors.CanAdmit || !operations.RecordAdmission()) return;
+            visitors.Admit();
+            roof.CheckAfterAdmission(Day);
         }
 
         private string OperationSummary()
         {
-            return Phase switch
+            var summary = Phase switch
             {
                 DayPhase.BeforeOpening => $"잔액 {operations.Cash:N0}원  ·  기본 물품 {operations.InstalledBasics}/{operations.RequiredCount}  ·  청소 {cleaning.TaskCount}건",
-                DayPhase.Open => $"대기 {visitors.QueueCount}명  ·  입장 {operations.Admitted}/{operations.OpeningDemand}명  ·  수익 {operations.AdmissionRevenue:N0}원",
+                DayPhase.Open => $"대기 {visitors.QueueCount}명  ·  입장 {operations.Admitted}/{operations.OpeningDemand}명  ·  청소 {cleaning.TaskCount}건",
                 DayPhase.Closing => $"퇴장 대기 {visitors.InsideCount}명  ·  마지막 손님 퇴장 후 정산",
-                _ => $"입장 {operations.Admitted}명  ·  잔액 {operations.Cash:N0}원"
+                _ => $"입장 {operations.Admitted}명  ·  잔액 {operations.Cash:N0}원  ·  청소 {cleaning.TaskCount}건"
             };
+            if (visitors.IncidentCount > 0) summary += $"  ·  노안당 관람 안내 {visitors.IncidentCount}건";
+            if (roof.IsDamaged) summary += "  ·  노안당 기와 파손";
+            return summary;
         }
 
         private void UpdateBinRange()
@@ -169,6 +211,8 @@ namespace Unhyeongung.Tycoon
         private void OnDestroy()
         {
             cleaning?.Dispose();
+            visitors?.Dispose();
+            roof?.Dispose();
             if (binRangeMaterial != null) Destroy(binRangeMaterial);
         }
     }

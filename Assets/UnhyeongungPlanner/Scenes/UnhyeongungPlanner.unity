@@ -285104,6 +285104,14 @@ MonoBehaviour:
   interactionDistance: 3.2
   operationConfig: {fileID: 11400000, guid: 9d382198eb9fda84bbb247996718d2cd, type: 2}
   courtyardGround: {fileID: 1190075401}
+  tourEntranceDoors:
+  - {fileID: 636877205}
+  - {fileID: 1856684334}
+  tourEntranceWall: {fileID: 1408195114}
+  tourEntranceCollision: {fileID: 1408195112}
+  tourOpenWall: {fileID: 4300000, guid: d60f1bbfa66777d42a9d975486c38254, type: 2}
+  tourOpenCollision: {fileID: 4300000, guid: d60f1bbfa66777d42a9d975486c38254, type: 2}
+  tourSiteSign: {fileID: 1169209196}
 --- !u!1 &2130012302
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Tycoon.TycoonOperationConfig
   StartingFunds: 60000
   DefaultAdmission: 3000
-  FirstDayVisitors: 8
-  DailyVisitorLimit: 24
-  ArrivalInterval: 5
+  FirstDayVisitors: 16
+  DailyVisitorLimit: 48
+  ArrivalInterval: 3.5
+  QueueCapacity: 12
   Catalogue:
   - Furniture: {fileID: 11400000, guid: c9300ee9318cc694296158c9956ba956, type: 2}
     Kind: 0
@@ -51,6 +52,10 @@ MonoBehaviour:
   VisitorPrefabs:
   - {fileID: 3057630914374661939, guid: 0543d3c2c085af247804a87f36aaf079, type: 3}
   - {fileID: 5877778931459756694, guid: b300a7169b8b7554bb2be9cb503c76a7, type: 3}
+  - {fileID: 2494175516183545013, guid: 93b702155d8a7de4fa0e2755f3d95d74, type: 3}
+  - {fileID: 6084885582990730909, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+  - {fileID: 288326798302112911, guid: 92754743eb367b24ca7d79f2f25fa076, type: 3}
+  - {fileID: 6629525091381943779, guid: 864092a0283e99c49a9e6007fd0acc4a, type: 3}
   QueueHead: {x: -23.5, y: 0, z: 15.4}
   TourRoute:
   - {x: -22.35, y: 0, z: 14.15}
@@ -65,7 +70,9 @@ MonoBehaviour:
   - {x: -42.25, y: 0, z: -14.25}
   - {x: -42.25, y: 0, z: -14}
   - {x: -39.25, y: 0, z: -14}
-  - {x: -39.25, y: 0, z: -8}
+  - {x: -39.25, y: 0, z: -8.095}
+  - {x: -35.86, y: 0.942, z: -8.095}
+  - {x: -39.25, y: 0, z: -8.095}
   - {x: -40.5, y: 0, z: -8}
   RestArea: {x: -41.5, y: 0, z: -8}
   SignArea: {x: -40, y: 0, z: -9.7}
@@ -73,3 +80,11 @@ MonoBehaviour:
   - {x: -23.45, y: 0, z: 13.2}
   - {x: -41.8, y: 0, z: -7.5}
   - {x: -41.1, y: 0, z: -6.1}
+  ExhibitWaypoint: 13
+  InteriorStop: {x: -34.55, y: 0.942, z: -8.095}
+  SlipperStation: {x: -36.59, y: 0.942, z: -7.48}
+  RestrictedSpot: {x: -36.22, y: 0.942, z: -8.8}
+  TouchSpot: {x: -36.25, y: 0.942, z: -7.12}
+  RoofPatch: {x: -37.57, y: 3.536, z: -8.1}
+  RoofRepairCost: 8000
+  LaterRoofDamageChance: 0.12

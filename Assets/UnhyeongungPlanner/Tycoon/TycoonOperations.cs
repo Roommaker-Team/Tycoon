@@ -94,7 +94,11 @@ namespace Unhyeongung.Tycoon
 
         public DailyReport Settle(int day, int appeal)
         {
-            if (Report != null) return Report;
+            if (Report != null)
+            {
+                Report.Forecast = Forecast(day + 1, appeal);
+                return Report;
+            }
             TotalAdmitted += Admitted;
             Report = new DailyReport
             {
@@ -104,13 +108,22 @@ namespace Unhyeongung.Tycoon
             return Report;
         }
 
+        public bool TryPayForRepair(int cost)
+        {
+            if (Report == null || Cash < cost) return false;
+            Cash -= cost;
+            Report.Repairs += cost;
+            Report.Cash = Cash;
+            return true;
+        }
+
         public void StartNextDay()
         {
             Admitted = AdmissionRevenue = Purchases = OpeningDemand = 0;
             Report = null;
         }
 
-        public int Appeal(int cleanScore)
+        public int Appeal(int cleanScore, int roofPenalty)
         {
             int exhibitionCount = 0, signs = 0, benches = 0;
             foreach (var pair in items)
@@ -125,7 +138,7 @@ namespace Unhyeongung.Tycoon
             }
             float exhibition = 18f + 20f * Mathf.Clamp01(exhibitionCount / 3f) + 7f * placement.Completion;
             int facilities = (signs > 0 ? 15 : 0) + (benches > 0 ? 10 : 0) + Mathf.Min(5, Mathf.Max(0, benches - 1) * 3);
-            return Mathf.Clamp(Mathf.RoundToInt(exhibition) + facilities + Mathf.Clamp(cleanScore, 0, 25), 0, 100);
+            return Mathf.Clamp(Mathf.Max(0, Mathf.RoundToInt(exhibition) - roofPenalty) + facilities + Mathf.Clamp(cleanScore, 0, 25), 0, 100);
         }
 
         public int Forecast(int day, int appeal)
@@ -139,6 +152,7 @@ namespace Unhyeongung.Tycoon
                 <= 80 => Mathf.Lerp(17, 21, (appeal - 60) / 20f),
                 _ => Mathf.Lerp(21, 24, (appeal - 80) / 20f)
             };
+            visitors *= config.DailyVisitorLimit / 24f;
             float priceEffect = Mathf.Clamp(1f + (config.DefaultAdmission - TicketPrice) / (float)config.DefaultAdmission * .55f, .35f, 1.5f);
             return Mathf.Clamp(Mathf.RoundToInt(visitors * priceEffect), 0, config.DailyVisitorLimit);
         }
@@ -155,7 +169,9 @@ namespace Unhyeongung.Tycoon
             {
                 if (contact.y < .75f || contact.y > 1.22f || contact.x < -35.25f || contact.x > -31.45f || contact.z < -11.83f || contact.z > -6.85f)
                     return "전시 가구는 노안당 안쪽의 마루에 놓아 주세요.";
-                return null;
+                bounds.Expand(new Vector3(.42f, 0f, .42f));
+                return BlocksSegment(bounds, config.TourRoute[config.ExhibitWaypoint], config.InteriorStop)
+                    ? "노안당 실내 관람 통로를 비워 주세요." : null;
             }
 
             if (contact.y > .35f || contact.y < -.15f) return "관람 시설은 평평한 바깥 마당에 놓아 주세요.";
@@ -182,16 +198,16 @@ namespace Unhyeongung.Tycoon
         {
             bounds.Expand(new Vector3(1.2f, 0f, 1.2f));
             for (int i = 1; i < config.TourRoute.Length; ++i)
-            {
-                var start = config.TourRoute[i - 1];
-                var end = config.TourRoute[i];
-                start.y = end.y = bounds.center.y;
-                Vector3 delta = end - start;
-                if (bounds.Contains(start) || (delta.sqrMagnitude > .0001f &&
-                    bounds.IntersectRay(new Ray(start, delta.normalized), out float distance) && distance <= delta.magnitude))
-                    return true;
-            }
+                if (BlocksSegment(bounds, config.TourRoute[i - 1], config.TourRoute[i])) return true;
             return false;
+        }
+
+        private static bool BlocksSegment(Bounds bounds, Vector3 start, Vector3 end)
+        {
+            start.y = end.y = bounds.center.y;
+            Vector3 delta = end - start;
+            return bounds.Contains(start) || (delta.sqrMagnitude > .0001f &&
+                bounds.IntersectRay(new Ray(start, delta.normalized), out float distance) && distance <= delta.magnitude);
         }
     }
 }

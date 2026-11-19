@@ -3,4 +3,9 @@
 Source: https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9
 Copyright (c) 2020 Microsoft. The accompanying LICENSE.md applies to the Rocketbox models, textures, and motion used here.
 
-The visitor prefabs use Male_Adult_09 and Female_Adult_15. Their idle and walk clips are adapted from m_idle_breathe_01, f_idle_breathe_01, m_walk_neutral_01, and f_walk_neutral_01. The motion curves are retargeted to each model's hierarchy; character travel is controlled by the game. Textures have been resized and imported with URP materials.
+The visitor prefabs use Male_Adult_03, Male_Adult_09, Male_Adult_12,
+Female_Adult_05, Female_Adult_12, and Female_Adult_15 from Assets/Avatars/Adults.
+Their idle and walk clips are adapted from m_idle_breathe_01, f_idle_breathe_01,
+m_walk_neutral_01, and f_walk_neutral_01. Motion is adapted to each avatar's
+rest pose and bone hierarchy; character travel is controlled by the game.
+Textures have been resized and imported with URP materials.

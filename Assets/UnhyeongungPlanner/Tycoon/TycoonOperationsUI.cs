@@ -19,12 +19,14 @@ namespace Unhyeongung.Tycoon
         private readonly TMP_Text cash, ticket, forecast, closeDetails, reportTitle, reportStats;
         private readonly UnityEngine.UI.Button[] buyButtons, placeButtons;
         private readonly TMP_Text[] stockLabels;
+        private readonly UnityEngine.UI.Button repairButton;
+        private readonly TMP_Text repairStatus;
         private readonly TycoonOperationConfig config;
 
         public bool Visible => root.activeSelf;
 
         public TycoonOperationsUI(Transform parent, TMP_FontAsset font, TycoonOperationConfig config,
-            Action dismiss, Action<FurnitureDefinition> buy, Action<FurnitureDefinition> place, Action<int> adjust)
+            Action dismiss, Action<FurnitureDefinition> buy, Action<FurnitureDefinition> place, Action<int> adjust, Action repair)
         {
             this.font = font;
             this.config = config;
@@ -71,10 +73,12 @@ namespace Unhyeongung.Tycoon
             forecast = Text(shop, "", 0f, ticketY - 38f, 655f, 33f, 17f, Muted, TextAlignmentOptions.MidlineLeft);
             closeDetails = Text(shop, "", 0f, -265f, 655f, 34f, 16f, Paper, TextAlignmentOptions.MidlineLeft);
 
-            settlement = Panel(backdrop, "일일 정산", new Vector2(600f, 480f));
-            reportTitle = Text(settlement, "", 0f, 176f, 490f, 49f, 31f, Paper);
-            reportStats = Text(settlement, "", 0f, 0f, 418f, 280f, 20f, Paper, TextAlignmentOptions.MidlineLeft);
-            Button(settlement, "현장으로 돌아가기", 0f, -184f, 228f, dismiss);
+            settlement = Panel(backdrop, "일일 정산", new Vector2(600f, 560f));
+            reportTitle = Text(settlement, "", 0f, 211f, 490f, 49f, 31f, Paper);
+            reportStats = Text(settlement, "", 0f, 41f, 418f, 280f, 20f, Paper, TextAlignmentOptions.MidlineLeft);
+            repairStatus = Text(settlement, "", 0f, -106f, 500f, 34f, 17f, Muted);
+            repairButton = Button(settlement, $"기와 수리 {config.RoofRepairCost:N0}원", 0f, -147f, 228f, repair);
+            Button(settlement, "현장으로 돌아가기", 0f, -221f, 228f, dismiss);
             Hide();
         }
 
@@ -98,12 +102,17 @@ namespace Unhyeongung.Tycoon
             closeDetails.text = message ?? "구매한 물품은 바로 배치할 수 있습니다. 설치 후 정문에서 개장하세요.";
         }
 
-        public void ShowReport(TycoonOperations.DailyReport report)
+        public void ShowReport(TycoonOperations.DailyReport report, bool roofDamaged)
         {
             root.SetActive(true);
             shop.gameObject.SetActive(false);
             settlement.gameObject.SetActive(true);
             reportTitle.text = $"{report.Day}일차 정산";
+            repairStatus.text = roofDamaged
+                ? (report.Cash >= config.RoofRepairCost ? "노안당 기와 파손 · 전각 매력도 감소" : "노안당 기와 파손 · 수리비 부족")
+                : report.Repairs > 0 ? "노안당 기와 수리 완료" : string.Empty;
+            repairButton.gameObject.SetActive(roofDamaged);
+            repairButton.interactable = roofDamaged && report.Cash >= config.RoofRepairCost;
             reportStats.text = $"입장객  {report.Admitted}명\n입장 수익  {report.AdmissionRevenue:N0}원\n체험 수익  {report.ExperienceRevenue:N0}원\n구매 비용  {report.Purchases:N0}원\n수리 비용  {report.Repairs:N0}원\n\n잔액  {report.Cash:N0}원\n다음 날 예상 방문객  {report.Forecast}명";
         }
 
