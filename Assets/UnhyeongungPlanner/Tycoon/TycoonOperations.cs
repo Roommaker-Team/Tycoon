@@ -178,6 +178,19 @@ namespace Unhyeongung.Tycoon
         public bool IsKind(FurnitureDefinition furniture, ItemKind kind) => furniture != null &&
             items.TryGetValue(furniture, out var item) && item.Kind == kind;
 
+        public string ValidPlacementHint(FurnitureDefinition furniture)
+        {
+            if (!items.TryGetValue(furniture, out var item)) return null;
+            return item.Kind switch
+            {
+                ItemKind.Sign => "노안당 서쪽 입구에서 해설판을 읽을 수 있는 자리입니다. 클릭하여 배치하세요.",
+                ItemKind.Bench => "노안당 서쪽 그늘 쉼터에서 관람객이 쉴 수 있는 자리입니다. 클릭하여 배치하세요.",
+                ItemKind.Bin => "서쪽 쉼터 주변입니다. 표시된 원 안에서 관람객이 쓰레기통을 이용할 수 있습니다. 클릭하여 배치하세요.",
+                ItemKind.Exhibition => "노안당 마루에서 관람 통로를 비워 둔 자리입니다. 클릭하여 배치하세요.",
+                _ => null
+            };
+        }
+
         public string PlacementError(FurnitureInstance furniture, Bounds bounds)
         {
             if (!items.TryGetValue(furniture.Definition, out var item)) return "운영 목록에 있는 물품만 놓을 수 있습니다.";

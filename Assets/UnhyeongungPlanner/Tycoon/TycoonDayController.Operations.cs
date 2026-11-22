@@ -41,6 +41,7 @@ namespace Unhyeongung.Tycoon
             placement.Catalogue = Array.ConvertAll(operationConfig.Catalogue, stock => stock.Furniture);
             placement.AvailableStock = operations.Available;
             placement.PlacementError = operations.PlacementError;
+            placement.ValidPlacementHint = operations.ValidPlacementHint;
             planner.Stages = Array.FindAll(planner.Stages, stage => stage != null && stage.BuildingName == "노안당");
         }
 

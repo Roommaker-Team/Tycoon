@@ -33,6 +33,7 @@ namespace Unhyeongung.Placement
         public event Action Changed;
         public Func<FurnitureDefinition, int> AvailableStock { get; set; }
         public Func<FurnitureInstance, Bounds, string> PlacementError { get; set; }
+        public Func<FurnitureDefinition, string> ValidPlacementHint { get; set; }
         public string Status { get; private set; } = "가구를 선택해 배치를 시작하세요.";
         public float Completion { get; private set; }
         public int CompletedTargets { get; private set; }
@@ -312,7 +313,7 @@ namespace Unhyeongung.Placement
                 if (runtimePreviewMaterial.HasProperty("_BaseColor")) runtimePreviewMaterial.SetColor("_BaseColor", color);
                 if (runtimePreviewMaterial.HasProperty("_Color")) runtimePreviewMaterial.SetColor("_Color", color);
             }
-            SetStatus(error ?? "클릭하여 배치 · Q / E 회전 · Esc 취소");
+            SetStatus(error ?? ValidPlacementHint?.Invoke(SelectedDefinition) ?? "클릭하여 배치 · Q / E 회전 · Esc 취소");
         }
 
         public bool Confirm()
