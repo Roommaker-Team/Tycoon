@@ -9,8 +9,10 @@ namespace Unhyeongung.Tycoon
         private readonly TMP_Text controls;
         private readonly TMP_Text summary;
         private readonly TMP_Text delivery;
+        private readonly TMP_Text preparation;
         private readonly TMP_Text reticle;
         private readonly TMP_Text prompt;
+        private readonly RectTransform promptBackdrop;
         private int lastDay, lastSeconds = -1;
         private TycoonDayController.DayPhase lastPhase;
 
@@ -30,13 +32,24 @@ namespace Unhyeongung.Tycoon
             summary = Label(canvasRoot.transform, "Operation Summary", font, new Vector2(.5f, 1f), new Vector2(0f, -54f), 16f);
             delivery = Label(canvasRoot.transform, "Delivery", font, new Vector2(.5f, 1f), new Vector2(0f, -80f), 16f);
             delivery.color = new Color(.99f, .84f, .50f);
+            preparation = Label(canvasRoot.transform, "Morning Briefing", font, new Vector2(.5f, 1f), new Vector2(0f, -80f), 16f);
             controls = Label(canvasRoot.transform, "Controls", font, new Vector2(.5f, 0f), new Vector2(0f, 22f), 15f);
             reticle = Label(canvasRoot.transform, "Aim", font, new Vector2(.5f, .5f), Vector2.zero, 23f);
             reticle.text = "+";
             prompt = Label(canvasRoot.transform, "Interaction", font, new Vector2(.5f, .5f), new Vector2(0f, -36f), 18f);
+            var backdrop = new GameObject("Interaction Backdrop", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            promptBackdrop = backdrop.GetComponent<RectTransform>();
+            promptBackdrop.SetParent(canvasRoot.transform, false);
+            promptBackdrop.SetSiblingIndex(prompt.transform.GetSiblingIndex());
+            promptBackdrop.anchorMin = promptBackdrop.anchorMax = new Vector2(.5f, .5f);
+            promptBackdrop.anchoredPosition = prompt.rectTransform.anchoredPosition;
+            var plate = backdrop.GetComponent<UnityEngine.UI.Image>();
+            plate.color = new Color(.06f, .07f, .09f, .73f);
+            plate.raycastTarget = false;
+            backdrop.SetActive(false);
         }
 
-        public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string action)
+        public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string briefing, string action, bool snowy)
         {
             if (day != lastDay || phase != lastPhase || seconds != lastSeconds)
             {
@@ -51,9 +64,12 @@ namespace Unhyeongung.Tycoon
                     _ => "폐장 후"
                 };
                 status.text = $"{day}일차  ·  {label}";
+                var line = delivery.rectTransform;
+                line.anchoredPosition = new Vector2(0f, phase == TycoonDayController.DayPhase.BeforeOpening ? -106f : -80f);
             }
 
             summary.text = overview;
+            preparation.text = phase == TycoonDayController.DayPhase.BeforeOpening ? briefing : string.Empty;
             delivery.text = modal || placement ? string.Empty : deliveryStatus ?? string.Empty;
             const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
             controls.text = modal ? string.Empty : placement ? "Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
@@ -61,7 +77,13 @@ namespace Unhyeongung.Tycoon
                 : phase == TycoonDayController.DayPhase.AfterClosing ? walking + "  ·  B  오늘의 정산  ·  Tab  가구 배치"
                 : walking + "  ·  정문에서 F  입장 처리";
             reticle.enabled = !modal && !placement && locked;
-            prompt.text = modal || placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
+            var hint = modal || placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
+            bool changed = prompt.text != hint;
+            if (changed) prompt.text = hint;
+            bool contrast = snowy && hint.Length > 0;
+            if (contrast && (changed || !promptBackdrop.gameObject.activeSelf))
+                promptBackdrop.sizeDelta = new Vector2(prompt.GetPreferredValues(hint).x + 28f, 30f);
+            if (promptBackdrop.gameObject.activeSelf != contrast) promptBackdrop.gameObject.SetActive(contrast);
         }
 
         private static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, Vector2 anchor, Vector2 position, float size)

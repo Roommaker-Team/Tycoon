@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Unhyeongung.Placement;
@@ -10,7 +9,7 @@ namespace Unhyeongung.Tycoon
     {
         internal sealed class DailyReport
         {
-            public int Day, Admitted, AdmissionRevenue, ExperienceRevenue, Purchases, Repairs, Cash, Forecast;
+            public int Day, Admitted, AdmissionRevenue, Purchases, Repairs, StaffCosts, Cash, Forecast;
         }
 
         private readonly TycoonOperationConfig config;
@@ -99,7 +98,7 @@ namespace Unhyeongung.Tycoon
             TicketPrice = Mathf.Clamp(TicketPrice + direction * 500, 500, 6000);
         }
 
-        public void Open(int day, int appeal) => OpeningDemand = Forecast(day, appeal);
+        public void Open(int day) => OpeningDemand = Forecast(day);
 
         public bool RecordAdmission()
         {
@@ -110,18 +109,14 @@ namespace Unhyeongung.Tycoon
             return true;
         }
 
-        public DailyReport Settle(int day, int appeal)
+        public DailyReport Settle(int day)
         {
-            if (Report != null)
-            {
-                Report.Forecast = Forecast(day + 1, appeal);
-                return Report;
-            }
+            if (Report != null) return Report;
             TotalAdmitted += Admitted;
             Report = new DailyReport
             {
                 Day = day, Admitted = Admitted, AdmissionRevenue = AdmissionRevenue, Purchases = Purchases,
-                ExperienceRevenue = 0, Repairs = 0, Cash = Cash, Forecast = Forecast(day + 1, appeal)
+                Repairs = 0, Cash = Cash, Forecast = Forecast(day + 1)
             };
             return Report;
         }
@@ -135,44 +130,26 @@ namespace Unhyeongung.Tycoon
             return true;
         }
 
+        public bool TryPayForStaff(int cost)
+        {
+            if (Report == null || Cash < cost) return false;
+            Cash -= cost;
+            Report.StaffCosts += cost;
+            Report.Cash = Cash;
+            return true;
+        }
+
         public void StartNextDay()
         {
             Admitted = AdmissionRevenue = Purchases = OpeningDemand = 0;
             Report = null;
         }
 
-        public int Appeal(int cleanScore, int roofPenalty)
-        {
-            int exhibitionCount = 0, signs = 0, benches = 0;
-            foreach (var pair in items)
-            {
-                int count = CountPlaced(pair.Key);
-                switch (pair.Value.Kind)
-                {
-                    case ItemKind.Exhibition: exhibitionCount += count; break;
-                    case ItemKind.Sign: signs += count; break;
-                    case ItemKind.Bench: benches += count; break;
-                }
-            }
-            float exhibition = 18f + 20f * Mathf.Clamp01(exhibitionCount / 3f) + 7f * placement.Completion;
-            int facilities = (signs > 0 ? 15 : 0) + (benches > 0 ? 10 : 0) + Mathf.Min(5, Mathf.Max(0, benches - 1) * 3);
-            return Mathf.Clamp(Mathf.Max(0, Mathf.RoundToInt(exhibition) - roofPenalty) + facilities + Mathf.Clamp(cleanScore, 0, 25), 0, 100);
-        }
-
-        public int Forecast(int day, int appeal)
+        public int Forecast(int day)
         {
             if (day == 1) return Mathf.Min(config.FirstDayVisitors, config.DailyVisitorLimit);
-            float visitors = appeal switch
-            {
-                <= 20 => Mathf.Lerp(0, 8, appeal / 20f),
-                <= 40 => Mathf.Lerp(8, 12, (appeal - 20) / 20f),
-                <= 60 => Mathf.Lerp(12, 17, (appeal - 40) / 20f),
-                <= 80 => Mathf.Lerp(17, 21, (appeal - 60) / 20f),
-                _ => Mathf.Lerp(21, 24, (appeal - 80) / 20f)
-            };
-            visitors *= config.DailyVisitorLimit / 24f;
             float priceEffect = Mathf.Clamp(1f + (config.DefaultAdmission - TicketPrice) / (float)config.DefaultAdmission * .55f, .35f, 1.5f);
-            return Mathf.Clamp(Mathf.RoundToInt(visitors * priceEffect), 0, config.DailyVisitorLimit);
+            return Mathf.Clamp(Mathf.RoundToInt(config.BaseDailyVisitors * priceEffect), 0, config.DailyVisitorLimit);
         }
 
         public bool IsKind(FurnitureDefinition furniture, ItemKind kind) => furniture != null &&

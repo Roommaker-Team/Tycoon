@@ -15,6 +15,7 @@ MonoBehaviour:
   StartingFunds: 60000
   DefaultAdmission: 3000
   FirstDayVisitors: 16
+  BaseDailyVisitors: 34
   DailyVisitorLimit: 48
   ArrivalInterval: 3.5
   QueueCapacity: 12
@@ -80,6 +81,46 @@ MonoBehaviour:
   - {x: -23.45, y: 0, z: 13.2}
   - {x: -41.8, y: 0, z: -7.5}
   - {x: -41.1, y: 0, z: -6.1}
+  FallenLeafCover: {fileID: 2100000, guid: aca9546f5058941cebcd298369bcd3fd, type: 2}
+  LeafMoundTexture: {fileID: 2800000, guid: c167638e872b4cc5b96b2d6246d6b0cd, type: 3}
+  LeafSackTexture: {fileID: 2800000, guid: ce72889066684a24aa3499b8222c170b, type: 3}
+  LeafMoundThreshold: 36
+  SnowSections:
+  - Label: 정문 앞
+    Center: {x: -23.35, y: 0, z: 14.12}
+    Size: {x: 2.2, y: 1.7}
+  - Label: 정문 안쪽 통행로
+    Center: {x: -16.68, y: 0, z: 14.22}
+    Size: {x: 2.15, y: 1.65}
+  - Label: 노안당 진입로
+    Center: {x: -39.25, y: 0, z: -11.65}
+    Size: {x: 1.75, y: 2.4}
+  - Label: 노안당 계단 앞
+    Center: {x: -39.57, y: 0, z: -8.37}
+    Size: {x: 1.9, y: 1.8}
+  SnowTexture: {fileID: 2800000, guid: f191123fc53f4da0a1957e5f7f0f6caa, type: 3}
+  SnowCoatShader: {fileID: 4800000, guid: a286bc597cf64cc1beec7a2495d8b157, type: 3}
+  WinterFoliageShader: {fileID: 4800000, guid: d5c06e4edac74fccb89b383ff8005729, type: 3}
+  StreetAsphalt: {fileID: 2800000, guid: 160018ff830d42599c9414d28a0c8382, type: 3}
+  StreetPavers: {fileID: 2800000, guid: c4094a12cf014e3cbadd9c9b8c8528f3, type: 3}
+  PalaceSidewalkGranite: {fileID: 2800000, guid: 9d024c74b33c4883b0c8ee19cfe47fed, type: 3}
+  StreetLeafSpray: {fileID: 2800000, guid: 3decf548c25d4136b5bda32a03da0579, type: 3}
+  HedgeLeaves: {fileID: 2800000, guid: 481f6342605647a8b119df139b4aa8fb, type: 3}
+  StreetBark: {fileID: 2800000, guid: 2352c6fda87cd4d6788ac92116b9d4a8, type: 3}
+  FacadeGranite: {fileID: 2800000, guid: 4016983043a5429c83446b1aaba89ecd, type: 3}
+  ClayBrick: {fileID: 2800000, guid: ee72531f7b7e4e6a9e547fc044ec6718, type: 3}
+  PrecastPanels: {fileID: 2800000, guid: 2a4a6518ffcf42cebf65a1c5ac09a74b, type: 3}
+  MineralPlaster: {fileID: 2800000, guid: ff25a978fbb546e2a31052920da12b18, type: 3}
+  FacadeGraniteNormal: {fileID: 2800000, guid: 30cadda809e940e4b7f1d13a8f3afad5, type: 3}
+  ClayBrickNormal: {fileID: 2800000, guid: a6d5a2a21a0a4155a66c11d31f0e543a, type: 3}
+  PrecastPanelsNormal: {fileID: 2800000, guid: 588ab43b6b6045beb23c7e992017b256, type: 3}
+  MineralPlasterNormal: {fileID: 2800000, guid: 4d8326e3f8b144a086fed976fc691d50, type: 3}
+  FacadeGlassShader: {fileID: 4800000, guid: 1142893573b74fff8204ae25fec96731, type: 3}
+  NamsanElevation: {fileID: 4900000, guid: d7425622b2f340d79686ab343a0b6462, type: 3}
+  NamsanShader: {fileID: 4800000, guid: cf92b6c68fe54e22afb07e56abaafde6, type: 3}
+  StreetTraffic: {fileID: 8300000, guid: 7ce4cecfcabb465cba68f76179330e14, type: 3}
+  CourtyardAmbience: {fileID: 8300000, guid: 7b3f486851844843bf4468ae3dee01ca, type: 3}
+  MaxCleaningTasks: 8
   ExhibitWaypoint: 13
   InteriorStop: {x: -34.55, y: 0.942, z: -8.095}
   SlipperStation: {x: -36.59, y: 0.942, z: -7.48}
@@ -91,5 +132,6 @@ MonoBehaviour:
   DeliveryParking: {x: -28, y: 0, z: 18.65}
   DeliveryHandoff: {x: -33.2, y: 0, z: 18.65}
   DeliveryDelay: 12
+  StaffHiringCost: 8000
   RoofRepairCost: 8000
   LaterRoofDamageChance: 0.12

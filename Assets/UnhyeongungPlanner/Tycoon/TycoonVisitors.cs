@@ -15,11 +15,11 @@ namespace Unhyeongung.Tycoon
             public Animator Animation;
             public int Id, Ordinal, Waypoint;
             public float Pause, ConductTime;
-            public bool Leaving, Walking, WaitingForPhoto;
+            public bool Leaving, Walking, WaitingForPhoto, Discarded, ExitAfterPose;
             public List<TycoonVisitorTours.Stop> Route;
             public TycoonVisitorPose Pose;
             public Conduct Conduct;
-            public Transform Marker;
+            public Transform Marker, Bench;
             public Transform UpperArm, Forearm, Hand;
             public BoxCollider InteractionTarget;
         }
@@ -31,7 +31,7 @@ namespace Unhyeongung.Tycoon
             public readonly List<Guest> Guests = new List<Guest>(3);
         }
 
-        private const float QueueSpacing = .85f;
+        internal const float QueueSpacing = .85f;
         private const float TourSpeed = 3.35f;
         private static readonly int Walking = Animator.StringToHash("Walking");
         private readonly TycoonOperationConfig config;
@@ -48,6 +48,7 @@ namespace Unhyeongung.Tycoon
         private readonly List<Guest> touring = new List<Guest>();
         private readonly List<Guest> dismissed = new List<Guest>();
         private readonly Dictionary<Collider, Guest> offenders = new Dictionary<Collider, Guest>();
+        private readonly HashSet<Transform> occupiedBenches = new HashSet<Transform>();
         private int todayDemand, spawned, visitorId;
         private float untilArrival;
 
@@ -162,6 +163,7 @@ namespace Unhyeongung.Tycoon
                 if (guest.Pose.Activity != Pose.None)
                 {
                     guest.Pose.Tick(delta);
+                    if (guest.ExitAfterPose && guest.Pose.Activity == Pose.None) FinishRest(guest);
                     continue;
                 }
                 var stop = guest.Route[guest.Waypoint];
@@ -206,12 +208,39 @@ namespace Unhyeongung.Tycoon
                 case TourAction.LeavePorch:
                     cleaning.OnExhibitExit(guest.Id);
                     break;
+                case TourAction.Discard:
+                    TryDiscard(guest);
+                    break;
                 case TourAction.Rest:
-                    cleaning.OnRestVisit();
-                    BeginExit(guest);
-                    guest.Pause = Random.Range(2.3f, 4.2f);
+                    guest.Bench = tours.AddBenchVisit(guest.Route, stop.Point, occupiedBenches);
+                    if (guest.Bench != null)
+                    {
+                        occupiedBenches.Add(guest.Bench);
+                        TryDiscard(guest);
+                    }
+                    else if (TryDiscard(guest)) guest.ExitAfterPose = true;
+                    else FinishRest(guest);
+                    break;
+                case TourAction.Sit:
+                    guest.Pose.BeginSit(guest.Bench);
+                    guest.ExitAfterPose = true;
                     break;
             }
+        }
+
+        private bool TryDiscard(Guest guest)
+        {
+            if (guest.Discarded || !guest.Pose.CanDiscard || !cleaning.TryDiscard(guest.Body, out var litter)) return false;
+            guest.Discarded = true;
+            if (litter == null) return false;
+            guest.Pose.BeginDiscard(cleaning, litter);
+            return true;
+        }
+
+        private void FinishRest(Guest guest)
+        {
+            BeginExit(guest);
+            guest.Pause = Random.Range(2.3f, 4.2f);
         }
 
         private void WaitForPhoto(Guest guest)
@@ -384,10 +413,16 @@ namespace Unhyeongung.Tycoon
 
         private void BeginExit(Guest guest)
         {
+            if (guest.Bench != null)
+            {
+                occupiedBenches.Remove(guest.Bench);
+                guest.Bench = null;
+            }
             ClearIncident(guest);
             guest.Conduct = Conduct.None;
             guest.Leaving = true;
             guest.WaitingForPhoto = false;
+            guest.ExitAfterPose = false;
             guest.Pose.End();
             guest.Waypoint--;
             guest.Pause = 0f;

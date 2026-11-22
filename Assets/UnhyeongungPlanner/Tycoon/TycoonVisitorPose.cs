@@ -4,7 +4,7 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed class TycoonVisitorPose
     {
-        internal enum Kind { None, Photograph, Selfie, GroupPhotographer, GroupMember, Read }
+        internal enum Kind { None, Photograph, Selfie, GroupPhotographer, GroupMember, Read, Discard, Sit }
 
         private readonly struct Arm
         {
@@ -50,11 +50,15 @@ namespace Unhyeongung.Tycoon
         private readonly AnimatorCullingMode idleCulling;
         private readonly Arm right, left;
         private readonly Material phoneBody, phoneScreen, cameraLens;
-        private Transform phone;
+        private Transform phone, seat;
+        private readonly Transform hips, leftThigh, leftCalf, leftFoot, rightThigh, rightCalf, rightFoot;
         private Light shutter;
         private Quaternion originalHead;
         private float elapsed, duration;
         private Vector3 lookAt;
+        private TycoonCleaning cleaning;
+        private TycoonCleaning.LitterDrop litter;
+        public bool CanDiscard => right.IsValid;
         public Kind Activity { get; private set; }
 
         public TycoonVisitorPose(Transform body, Animator animator, Material phoneBody, Material phoneScreen, Material cameraLens)
@@ -70,6 +74,13 @@ namespace Unhyeongung.Tycoon
             {
                 switch (bone.name)
                 {
+                    case "Bip01 Pelvis": hips = bone; break;
+                    case "Bip01 L Thigh": leftThigh = bone; break;
+                    case "Bip01 L Calf": leftCalf = bone; break;
+                    case "Bip01 L Foot": leftFoot = bone; break;
+                    case "Bip01 R Thigh": rightThigh = bone; break;
+                    case "Bip01 R Calf": rightCalf = bone; break;
+                    case "Bip01 R Foot": rightFoot = bone; break;
                     case "Bip01 Head": head = bone; break;
                     case "Bip01 R UpperArm": rUpper = bone; break;
                     case "Bip01 R Forearm": rElbow = bone; break;
@@ -96,9 +107,44 @@ namespace Unhyeongung.Tycoon
             if (phone != null) phone.gameObject.SetActive(needsPhone);
         }
 
+        public void BeginSit(Transform bench)
+        {
+            seat = bench;
+            body.rotation = bench.rotation;
+            Begin(Kind.Sit, body.position + bench.forward, 4.2f);
+        }
+
+        private void ApplySitting()
+        {
+            if (seat == null || hips == null) return;
+            hips.position = seat.TransformPoint(new Vector3(0f, .59f, .02f));
+            BendLeg(leftThigh, leftCalf, leftFoot);
+            BendLeg(rightThigh, rightCalf, rightFoot);
+        }
+
+        private void BendLeg(Transform thigh, Transform calf, Transform foot)
+        {
+            if (thigh == null || calf == null || foot == null) return;
+            thigh.rotation = Quaternion.FromToRotation(calf.position - thigh.position, seat.forward) * thigh.rotation;
+            calf.rotation = Quaternion.FromToRotation(foot.position - calf.position, Vector3.down) * calf.rotation;
+        }
+
+        public void BeginDiscard(TycoonCleaning cleaning, TycoonCleaning.LitterDrop drop)
+        {
+            this.cleaning = cleaning;
+            litter = drop;
+            Begin(Kind.Discard, drop.HitPoint, 1.48f);
+            litter.Item.SetPositionAndRotation(right.Grip, body.rotation);
+        }
+
         public void Tick(float delta)
         {
             elapsed += delta;
+            if (litter != null && elapsed >= .91f)
+            {
+                cleaning.ReleaseLitter(litter);
+                litter = null;
+            }
             if (elapsed >= duration)
             {
                 End();
@@ -113,6 +159,16 @@ namespace Unhyeongung.Tycoon
 
         public void Apply()
         {
+            if (Activity == Kind.Sit)
+            {
+                ApplySitting();
+                return;
+            }
+            if (Activity == Kind.Discard)
+            {
+                ApplyDiscard();
+                return;
+            }
             if (Activity == Kind.None || head == null) return;
             float blend = Mathf.Clamp01(Mathf.Min(elapsed, duration - elapsed) * 3.2f);
             if (Activity == Kind.Read)
@@ -142,8 +198,24 @@ namespace Unhyeongung.Tycoon
             shutter.enabled = elapsed > 1.38f && elapsed < 1.53f;
         }
 
+        private void ApplyDiscard()
+        {
+            float swing = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.33f, .88f, elapsed));
+            var hand = body.position + Vector3.up * Mathf.Lerp(1.17f, .83f, swing) +
+                body.right * Mathf.Lerp(.34f, .12f, swing) + body.forward * Mathf.Lerp(.10f, .60f, swing);
+            float blend = Mathf.Clamp01(Mathf.Min(elapsed, duration - elapsed) * 4.8f);
+            right.Reach(hand, blend);
+            if (litter != null)
+                litter.Item.SetPositionAndRotation(right.Grip, body.rotation * Quaternion.Euler(24f, 0f, swing * 75f));
+        }
+
         public void End()
         {
+            if (litter != null)
+            {
+                cleaning.CancelLitter(litter);
+                litter = null;
+            }
             Activity = Kind.None;
             if (animator != null) animator.cullingMode = idleCulling;
             if (phone != null) phone.gameObject.SetActive(false);

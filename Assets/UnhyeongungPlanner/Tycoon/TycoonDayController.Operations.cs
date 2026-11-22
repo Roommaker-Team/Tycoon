@@ -23,6 +23,9 @@ namespace Unhyeongung.Tycoon
         private TycoonRoof roof;
         private TycoonOperationsUI operationsUI;
         private TycoonDelivery delivery;
+        private TycoonStaff staff;
+        private TycoonWinterLandscape winterLandscape;
+        private TycoonStreet street;
         private LineRenderer binRange;
         private Material binRangeMaterial;
 
@@ -31,13 +34,21 @@ namespace Unhyeongung.Tycoon
             var ground = courtyardGround.GetComponent<PlacementSurface>();
             if (ground == null) courtyardGround.AddComponent<PlacementSurface>();
             operations = new TycoonOperations(operationConfig, placement);
-            cleaning = new TycoonCleaning(operationConfig, operations, placement, transform);
+            cleaning = new TycoonCleaning(operationConfig, operations, placement, transform, worldCamera.transform);
+            winterLandscape = new TycoonWinterLandscape(operationConfig, visibility, transform, worldCamera.transform);
+            if (operationConfig.StreetAsphalt != null)
+            {
+                var gate = gateTarget.bounds.center;
+                gate.y = 0f;
+                street = new TycoonStreet(operationConfig, transform, worldCamera, gate);
+            }
             if (tourEntranceWall != null) closedTourWall = tourEntranceWall.sharedMesh;
             if (tourEntranceCollision != null) closedTourCollision = tourEntranceCollision.sharedMesh;
             var tours = new TycoonVisitorTours(operationConfig, operations, placement, tourSiteSign);
             visitors = new TycoonVisitors(operationConfig, cleaning, tours, transform);
             roof = new TycoonRoof(operationConfig, visibility, transform);
             delivery = new TycoonDelivery(operationConfig, operations, transform, worldCamera.transform, planner.Font);
+            staff = new TycoonStaff(operationConfig, operations, cleaning, delivery, transform, worldCamera.transform, planner.Font);
             placement.Catalogue = Array.ConvertAll(operationConfig.Catalogue, stock => stock.Furniture);
             placement.AvailableStock = operations.Available;
             placement.PlacementError = operations.PlacementError;
@@ -48,16 +59,30 @@ namespace Unhyeongung.Tycoon
         private void StartOperations()
         {
             operationsUI = new TycoonOperationsUI(transform, planner.Font, operationConfig, HideOperations,
-                Purchase, PlaceStock, AdjustTicket, RepairRoof, ShowOrders, ShowSettlement, OrderFurniture);
-            cleaning.StartDay(true);
+                Purchase, PlaceStock, AdjustTicket, RepairRoof, ShowOrders, ShowSettlement, OrderFurniture,
+                ShowStaff, HireStaff, ChangeStaffRole, ChangeStaffZone);
+            PrepareWeather();
         }
 
-        private int Appeal() => operations.Appeal(cleaning.CleanScore, roof.AppealPenalty);
+        private void PrepareWeather()
+        {
+            cleaning.StartDay(Day);
+            var conditions = TycoonDayConditions.ForDay(Day);
+            street?.SetSeason(conditions.CurrentSeason);
+            winterLandscape.StartDay(conditions);
+            street?.RefreshReflections();
+        }
 
         private void TickOperations(float delta)
         {
             visitors.Tick(delta, Phase == DayPhase.Open);
             delivery.Tick(delta, Day, Phase == DayPhase.Open);
+            cleaning.Tick(delta, Phase == DayPhase.Open);
+            if (winterLandscape.Tick(delta)) street?.RefreshReflections();
+            street?.Tick(player.transform.position, delta);
+            cleaning.TickPlayerWork(delta, Phase != DayPhase.Closing && !IsInPlacement &&
+                !operationsUI.Visible && Cursor.lockState == CursorLockMode.Locked, interactionDistance);
+            if (Phase == DayPhase.Open) staff.Tick(delta);
             if (Phase != DayPhase.Closing || visitors.InsideCount != 0) return;
             Phase = DayPhase.AfterClosing;
             SetTourEntranceOpen(false);
@@ -81,14 +106,14 @@ namespace Unhyeongung.Tycoon
         {
             if (Phase != DayPhase.BeforeOpening && Phase != DayPhase.AfterClosing) return;
             if (IsInPlacement) ExitPlacement();
-            if (Phase == DayPhase.BeforeOpening) operationsUI.ShowShop(operations, Day, Appeal());
+            if (Phase == DayPhase.BeforeOpening) operationsUI.ShowShop(operations, Day);
             else ShowSettlement();
             SetCursorLocked(false);
         }
 
         private void ShowSettlement()
         {
-            operationsUI.ShowReport(operations.Settle(Day, Appeal()), roof.IsDamaged);
+            operationsUI.ShowReport(operations.Settle(Day), roof.IsDamaged);
         }
 
         private void ShowOrders()
@@ -101,6 +126,31 @@ namespace Unhyeongung.Tycoon
         {
             if (Phase != DayPhase.AfterClosing || !delivery.TryOrder(item, Day)) return;
             ShowOrders();
+        }
+
+        private void ShowStaff()
+        {
+            if (Phase == DayPhase.AfterClosing && operations.Report != null)
+                operationsUI.ShowStaff(operations, staff);
+        }
+
+        private void HireStaff(TycoonStaff.Role role)
+        {
+            if (Phase == DayPhase.AfterClosing && staff.Hire(role)) ShowStaff();
+        }
+
+        private void ChangeStaffRole(int index)
+        {
+            if (Phase != DayPhase.AfterClosing) return;
+            staff.ChangeRole(index);
+            ShowStaff();
+        }
+
+        private void ChangeStaffZone(int index)
+        {
+            if (Phase != DayPhase.AfterClosing) return;
+            staff.ChangeZone(index);
+            ShowStaff();
         }
 
         private void RepairRoof()
@@ -121,7 +171,7 @@ namespace Unhyeongung.Tycoon
         {
             if (Phase != DayPhase.BeforeOpening) return;
             bool bought = operations.TryBuy(furniture);
-            operationsUI.ShowShop(operations, Day, Appeal(), bought
+            operationsUI.ShowShop(operations, Day, bought
                 ? $"{furniture.DisplayName} 인수 완료. 오른쪽 배치 버튼을 눌러 설치하세요."
                 : "현장 재고와 잔액을 확인해 주세요.");
         }
@@ -149,7 +199,7 @@ namespace Unhyeongung.Tycoon
         {
             if (Phase != DayPhase.BeforeOpening) return;
             operations.AdjustAdmission(direction);
-            operationsUI.ShowShop(operations, Day, Appeal());
+            operationsUI.ShowShop(operations, Day);
         }
 
         private void BeginClosing()
@@ -158,6 +208,7 @@ namespace Unhyeongung.Tycoon
             RemainingOpenSeconds = 0f;
             Phase = DayPhase.Closing;
             visitors.Close();
+            staff.EndShift();
         }
 
         private void SetTourEntranceOpen(bool open)
@@ -226,9 +277,12 @@ namespace Unhyeongung.Tycoon
 
         private void OnDestroy()
         {
+            winterLandscape?.Dispose();
+            street?.Dispose();
             cleaning?.Dispose();
             visitors?.Dispose();
             roof?.Dispose();
+            staff?.Dispose();
             delivery?.Dispose();
             if (binRangeMaterial != null) Destroy(binRangeMaterial);
         }

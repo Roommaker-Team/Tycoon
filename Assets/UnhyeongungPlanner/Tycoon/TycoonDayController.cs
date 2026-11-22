@@ -73,7 +73,7 @@ namespace Unhyeongung.Tycoon
 
             var body = new GameObject("Tycoon Player") { layer = 2 }; // Ignore Raycast
             body.transform.SetParent(transform, false);
-            body.transform.position = playerStart;
+            body.transform.position = street != null ? TycoonStreet.Arrival : playerStart;
             player = body.AddComponent<CharacterController>();
             player.height = 1.7f;
             player.radius = 0.24f;
@@ -81,7 +81,8 @@ namespace Unhyeongung.Tycoon
             player.stepOffset = stepHeight;
             player.skinWidth = 0.035f;
             player.minMoveDistance = 0f;
-            yaw = startYaw;
+            yaw = street != null ? 90f : startYaw;
+            street?.Tick(body.transform.position, 0f, immediate: true);
             ApplyFirstPersonView();
         }
 
@@ -127,37 +128,53 @@ namespace Unhyeongung.Tycoon
                 return;
             }
 
+            if (keys != null && keys.gKey.wasPressedThisFrame && Phase != DayPhase.Closing)
+                cleaning.ToggleBroom();
             MoveAndLook(keys, mouse, Time.deltaTime);
-            var ray = new Ray(worldCamera.transform.position, worldCamera.transform.forward);
-            string interaction = null;
-            if (Physics.Raycast(ray, out var hit, interactionDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+            bool interact = keys != null && keys.eKey.wasPressedThisFrame;
+            bool admit = keys != null && keys.fKey.wasPressedThisFrame;
+            if (!TryAimedInteraction(interact, admit, out var interaction) && Phase != DayPhase.Closing)
             {
-                bool interact = keys != null && keys.eKey.wasPressedThisFrame;
-                if (hit.collider == gateTarget)
-                {
-                    if (keys != null && keys.fKey.wasPressedThisFrame) AdmitVisitor();
-                    else if (interact) InteractWithGate();
-                    interaction = GatePrompt();
-                }
-                else if (delivery.TryInteract(hit.collider, interact, out var deliveryAction))
-                {
-                    interaction = deliveryAction;
-                }
-                else if (visitors.TryInteract(hit.collider, interact, out var visitorAction))
-                {
-                    interaction = visitorAction;
-                }
-                else if (cleaning.TryInteract(hit.collider, interact, out var cleaningAction))
-                {
-                    if (!interact) interaction = cleaningAction;
-                }
-                else if (CanEnterPlacement && hit.collider.GetComponentInParent<FurnitureInstance>() is FurnitureInstance furniture)
-                {
-                    if (interact && TryEnterPlacement()) furnitureToMove = furniture;
-                    else interaction = "E  가구 이동";
-                }
+                var forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                interaction = cleaning.NearbyWork(player.transform.position, forward, interact);
             }
             RefreshHud(interaction);
+        }
+
+        private bool TryAimedInteraction(bool interact, bool admit, out string interaction)
+        {
+            interaction = null;
+            var ray = new Ray(worldCamera.transform.position, worldCamera.transform.forward);
+            bool hitTarget = Physics.Raycast(ray, out var hit, interactionDistance, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Collide);
+            if (hitTarget && hit.collider != gateTarget && TryFieldInteraction(hit.collider, interact, out interaction))
+                return true;
+
+            // A ray starting inside the gate trigger cannot hit its own collider.
+            if (hit.collider != gateTarget && gateTarget.ClosestPoint(ray.origin) != ray.origin) return false;
+
+            if (admit) AdmitVisitor();
+            else if (interact) InteractWithGate();
+            interaction = GatePrompt();
+            return true;
+        }
+
+        private bool TryFieldInteraction(Collider target, bool interact, out string interaction)
+        {
+            if (delivery.TryInteract(target, interact, out interaction) ||
+                visitors.TryInteract(target, interact, out interaction)) return true;
+            if (cleaning.TryInteract(target, interact, out interaction))
+            {
+                if (interact) interaction = null;
+                return true;
+            }
+            if (CanEnterPlacement && target.GetComponentInParent<FurnitureInstance>() is FurnitureInstance furniture)
+            {
+                if (interact && TryEnterPlacement()) furnitureToMove = furniture;
+                else interaction = "E  가구 이동";
+                return true;
+            }
+            return false;
         }
 
         private void LateUpdate()
@@ -166,6 +183,7 @@ namespace Unhyeongung.Tycoon
             if (IsInPlacement && furnitureToMove != null) placement.BeginMove(furnitureToMove);
             furnitureToMove = null;
             visitors.ApplyPoses();
+            staff.ApplyPoses();
             UpdateBinRange();
         }
 
@@ -233,9 +251,10 @@ namespace Unhyeongung.Tycoon
             {
                 case DayPhase.BeforeOpening:
                     if (!operations.CanOpen(Day)) return;
-                    operations.Open(Day, Appeal());
+                    operations.Open(Day);
                     SetTourEntranceOpen(true);
                     visitors.Open(operations.OpeningDemand);
+                    staff.StartShift();
                     RemainingOpenSeconds = openingSeconds;
                     Phase = DayPhase.Open;
                     break;
@@ -247,7 +266,7 @@ namespace Unhyeongung.Tycoon
                     ++Day;
                     operations.StartNextDay();
                     delivery.StartNextDay();
-                    cleaning.StartDay(false);
+                    PrepareWeather();
                     Phase = DayPhase.BeforeOpening;
                     ReturnToGate();
                     ApplyFirstPersonView();
@@ -313,7 +332,7 @@ namespace Unhyeongung.Tycoon
 
         private void RefreshHud(string interaction = null) => hud.Show(Day, Phase,
             Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, Cursor.lockState == CursorLockMode.Locked,
-            operationsUI.Visible, OperationSummary(), delivery.Status(Day), interaction);
+            operationsUI.Visible, OperationSummary(), delivery.Status(Day), cleaning.MorningBriefing, interaction, cleaning.IsSnowing);
 
         private void OnDisable()
         {

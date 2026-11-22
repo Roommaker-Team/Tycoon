@@ -6,7 +6,7 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed class TycoonVisitorTours
     {
-        internal enum Action { Walk, Photograph, Selfie, GroupPhoto, ReadSign, EnterPorch, Interior, LeavePorch, Rest }
+        internal enum Action { Walk, Photograph, Selfie, GroupPhoto, ReadSign, EnterPorch, Interior, LeavePorch, Rest, Discard, Sit }
 
         internal readonly struct Stop
         {
@@ -57,7 +57,7 @@ namespace Unhyeongung.Tycoon
             bool group = (ordinal - 1) / 3 % 3 == 0;
             for (int i = 0; i <= porchIndex - 2; ++i)
             {
-                stops.Add(new Stop(route[i]));
+                stops.Add(new Stop(route[i], i == 0 ? Action.Discard : Action.Walk));
                 if (i != 0 || group || variant != 2 || !Clear(route[i], GatePhotoPoint)) continue;
                 stops.Add(new Stop(GatePhotoPoint, Action.Photograph, GateFacade));
                 stops.Add(new Stop(route[i]));
@@ -104,6 +104,43 @@ namespace Unhyeongung.Tycoon
             stops.Add(new Stop(route[route.Length - 1], Action.Rest, Building));
             return stops;
         }
+
+        public Transform AddBenchVisit(List<Stop> route, Vector3 from, HashSet<Transform> occupied)
+        {
+            foreach (var instance in placement.PlacedInstances)
+            {
+                if (instance == null || instance.IsPreview || occupied.Contains(instance.transform) ||
+                    !operations.IsKind(instance.Definition, TycoonOperationConfig.ItemKind.Bench)) continue;
+                var bench = instance.transform;
+                var front = BenchApproach(bench);
+                if (!Clear(from, front) && !AddSideApproach(route, bench, from, front)) continue;
+                route.Add(new Stop(front, Action.Sit));
+                return bench;
+            }
+            return null;
+        }
+
+        private static bool AddSideApproach(List<Stop> route, Transform bench, Vector3 from, Vector3 front)
+        {
+            float nearSide = bench.InverseTransformPoint(from).x >= 0f ? 1.1f : -1.1f;
+            for (int i = 0; i < 2; ++i)
+            {
+                float side = i == 0 ? nearSide : -nearSide;
+                var corner = bench.TransformPoint(new Vector3(side, 0f, .68f));
+                if (!Clear(corner, front)) continue;
+                if (!Clear(from, corner))
+                {
+                    var rear = bench.TransformPoint(new Vector3(side, 0f, -.68f));
+                    if (!Clear(from, rear) || !Clear(rear, corner)) continue;
+                    route.Add(new Stop(rear));
+                }
+                route.Add(new Stop(corner));
+                return true;
+            }
+            return false;
+        }
+
+        public static Vector3 BenchApproach(Transform bench) => bench.TransformPoint(Vector3.forward * .68f);
 
         private bool TryFindSign(Vector3 start, out Stop stop)
         {

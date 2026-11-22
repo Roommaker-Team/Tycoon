@@ -13,6 +13,7 @@ namespace Unhyeongung.Tycoon
             public readonly int ArrivalDay;
             public int Slot;
             public BoxCollider Parcel;
+            public Transform Courier;
 
             public Order(TycoonOperationConfig.StockItem item, int arrivalDay)
             {
@@ -142,6 +143,7 @@ namespace Unhyeongung.Tycoon
                 order.Parcel.gameObject.SetActive(false);
                 Object.Destroy(order.Parcel.gameObject);
                 order.Parcel = null;
+                order.Courier = null;
             }
             if (truck == null) return;
             truck.gameObject.SetActive(false);
@@ -175,10 +177,7 @@ namespace Unhyeongung.Tycoon
                 if (!use) return true;
                 var order = carried;
                 carried = null;
-                orders.Remove(order);
-                order.Parcel.gameObject.SetActive(false);
-                Object.Destroy(order.Parcel.gameObject);
-                operations.ReceiveFurniture(order.Item.Furniture);
+                CompleteReceipt(order);
                 label = $"{order.Item.Furniture.DisplayName} 인수 완료";
                 return true;
             }
@@ -190,7 +189,7 @@ namespace Unhyeongung.Tycoon
                 carried = null;
                 return true;
             }
-            var parcel = orders.Find(order => order.Parcel == hit);
+            var parcel = orders.Find(order => order.Parcel == hit && order.Parcel.enabled);
             if (parcel == null) return false;
             label = carried == null ? $"E  {parcel.Item.Furniture.DisplayName} 상자 들기" : "운반 중인 상자를 먼저 내려놓으세요.";
             if (!use || carried != null) return true;
@@ -201,6 +200,55 @@ namespace Unhyeongung.Tycoon
             box.localPosition = new Vector3(.31f, -.34f, .68f);
             box.localRotation = Quaternion.Euler(9f, -12f, -5f);
             return true;
+        }
+
+        public Vector3 StaffPickupPoint => truck.transform.position - truck.transform.forward * 4.25f;
+
+        public bool ParcelsAvailable(Collider parcel) => parked && parcel != null && parcel.enabled &&
+            orders.Exists(order => order.Parcel == parcel);
+
+        public Collider NextStaffParcel(HashSet<Object> claimed)
+        {
+            if (!parked) return null;
+            foreach (var order in orders)
+                if (order.Parcel != null && order.Parcel.enabled && !claimed.Contains(order.Parcel)) return order.Parcel;
+            return null;
+        }
+
+        public bool PickUpForStaff(Collider parcel, Transform courier)
+        {
+            if (!parked || parcel == null || !parcel.enabled || courier == null) return false;
+            var order = orders.Find(item => item.Parcel == parcel);
+            if (order == null) return false;
+            order.Courier = courier;
+            order.Parcel.enabled = false;
+            order.Parcel.transform.SetParent(courier, false);
+            order.Parcel.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            return true;
+        }
+
+        public bool ReceiveFromStaff(Transform courier)
+        {
+            if (courier == null) return false;
+            var order = orders.Find(item => item.Courier == courier);
+            if (order == null) return false;
+            CompleteReceipt(order);
+            return true;
+        }
+
+        public void ReturnFromStaff(Transform courier)
+        {
+            if (courier == null) return;
+            var order = orders.Find(item => item.Courier == courier);
+            if (order != null) PlaceInBed(order);
+        }
+
+        private void CompleteReceipt(Order order)
+        {
+            orders.Remove(order);
+            order.Parcel.gameObject.SetActive(false);
+            Object.Destroy(order.Parcel.gameObject);
+            operations.ReceiveFurniture(order.Item.Furniture);
         }
 
         public void Dispose()
@@ -240,6 +288,7 @@ namespace Unhyeongung.Tycoon
 
         private void PlaceInBed(Order order)
         {
+            order.Courier = null;
             var box = order.Parcel.transform;
             box.SetParent(truck.Cargo, false);
             float side = order.Slot % 2 == 0 ? -.24f : .24f;

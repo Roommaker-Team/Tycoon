@@ -12,7 +12,6 @@ namespace Unhyeongung.Tycoon
         private int lastInspectedDay;
 
         public bool IsDamaged { get; private set; }
-        public int AppealPenalty => IsDamaged ? 10 : 0;
 
         public TycoonRoof(TycoonOperationConfig config, BuildingVisibility visibility, Transform parent)
         {
