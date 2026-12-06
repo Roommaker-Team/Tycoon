@@ -88,7 +88,7 @@ namespace Unhyeongung.Placement.Editor
             light.type = LightType.Directional;
             light.intensity = 1.5f;
             light.shadows = LightShadows.Soft;
-            light.transform.rotation = Quaternion.Euler(48, -32, 0);
+            light.transform.rotation = Quaternion.Euler(31, 140, 0);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.6f, 0.64f, 0.67f);
             var systems = new GameObject("Room Planner");

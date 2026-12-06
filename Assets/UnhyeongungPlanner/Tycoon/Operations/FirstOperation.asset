@@ -65,7 +65,14 @@ MonoBehaviour:
   - {x: 29, y: 0, z: 14.25}
   - {x: 29, y: 0, z: 15.25}
   - {x: 50.75, y: 0, z: 15.25}
-  - {x: 50.75, y: 0, z: -18.5}
+  - {x: 50.75, y: 0, z: -10.05}
+  - {x: 28, y: 0, z: -10.05}
+  - {x: 26, y: 0, z: -10.97}
+  - {x: 24, y: 0, z: -13.38}
+  - {x: 22, y: 0, z: -16.17}
+  - {x: 20, y: 0, z: -18.56}
+  - {x: 18, y: 0, z: -19.38}
+  - {x: -10, y: 0, z: -19.38}
   - {x: -42.5, y: 0, z: -18.5}
   - {x: -42.5, y: 0, z: -14.25}
   - {x: -42.25, y: 0, z: -14.25}
@@ -81,6 +88,8 @@ MonoBehaviour:
   - {x: -23.45, y: 0, z: 13.2}
   - {x: -41.8, y: 0, z: -7.5}
   - {x: -41.1, y: 0, z: -6.1}
+  - {x: 33.45, y: 0.09, z: -10.90}
+  - {x: 40.20, y: 0.09, z: -10.92}
   FallenLeafCover: {fileID: 2100000, guid: aca9546f5058941cebcd298369bcd3fd, type: 2}
   LeafMoundTexture: {fileID: 2800000, guid: c167638e872b4cc5b96b2d6246d6b0cd, type: 3}
   LeafSackTexture: {fileID: 2800000, guid: ce72889066684a24aa3499b8222c170b, type: 3}
@@ -99,6 +108,10 @@ MonoBehaviour:
     Center: {x: -39.57, y: 0, z: -8.37}
     Size: {x: 1.9, y: 1.8}
   SnowTexture: {fileID: 2800000, guid: f191123fc53f4da0a1957e5f7f0f6caa, type: 3}
+  CourtyardDirt: {fileID: 2800000, guid: bfb506f17926a4b8983d88d60f274b46, type: 3}
+  CourtyardSand: {fileID: 2800000, guid: 26cdbbe7bac79b04fb2d41b357798c26, type: 3}
+  CourtyardWallTile: {fileID: -2105634436463515226, guid: a6fc0b17aef8fcf47bea469cac1045d2, type: 3}
+  PalaceTimber: {fileID: 2800000, guid: df10eb930e2b47e2aa1809acdd571e8c, type: 3}
   SnowCoatShader: {fileID: 4800000, guid: a286bc597cf64cc1beec7a2495d8b157, type: 3}
   WinterFoliageShader: {fileID: 4800000, guid: d5c06e4edac74fccb89b383ff8005729, type: 3}
   StreetAsphalt: {fileID: 2800000, guid: 160018ff830d42599c9414d28a0c8382, type: 3}
@@ -121,7 +134,7 @@ MonoBehaviour:
   StreetTraffic: {fileID: 8300000, guid: 7ce4cecfcabb465cba68f76179330e14, type: 3}
   CourtyardAmbience: {fileID: 8300000, guid: 7b3f486851844843bf4468ae3dee01ca, type: 3}
   MaxCleaningTasks: 8
-  ExhibitWaypoint: 13
+  ExhibitWaypoint: 20
   InteriorStop: {x: -34.55, y: 0.942, z: -8.095}
   SlipperStation: {x: -36.59, y: 0.942, z: -7.48}
   RestrictedSpot: {x: -36.22, y: 0.942, z: -8.8}

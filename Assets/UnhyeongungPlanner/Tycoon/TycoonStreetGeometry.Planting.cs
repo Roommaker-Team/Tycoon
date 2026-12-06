@@ -10,6 +10,9 @@ namespace Unhyeongung.Tycoon
         internal const string StreetCanopyName = "Street broadleaf crown";
         internal const string StreetLeafMaterialName = "Samil deciduous leaves";
         private readonly Material[] streetLeaves = new Material[3];
+        private readonly Mesh[] broadleafTrunks = new Mesh[3];
+        private readonly Mesh[] broadleafCrowns = new Mesh[3];
+        private Material broadleafBark;
 
         private void BuildStreetPlanting(TycoonOperationConfig config)
         {
@@ -18,8 +21,8 @@ namespace Unhyeongung.Tycoon
 
             var plantings = Group("Samil planted median and sidewalk gardens");
             var lit = Shader.Find("Universal Render Pipeline/Lit");
-            var bark = Material(lit, "Samil street tree bark", "#D7CFBD", config.StreetBark);
-            bark.enableInstancing = true;
+            broadleafBark = Material(lit, "Samil street tree bark", "#D7CFBD", config.StreetBark);
+            broadleafBark.enableInstancing = true;
             var hedgeLeaves = LeafSpray(lit, config.StreetLeafSpray, "Evergreen hedge shoots", "#97A982");
             var hedgeInterior = Material(lit, "Evergreen hedge interior", "#E1E8DD", config.HedgeLeaves);
             var soil = Material(lit, "Street planting soil", "#4D4936");
@@ -41,14 +44,12 @@ namespace Unhyeongung.Tycoon
             assets.Add(evergreenMesh);
             AddMesh(plantings, evergreenMesh, hedgeInterior, true);
 
-            var trunks = new Mesh[3];
-            var crowns = new Mesh[3];
-            for (int i = 0; i < crowns.Length; i++)
+            for (int i = 0; i < broadleafCrowns.Length; i++)
             {
                 streetLeaves[i] = LeafSpray(lit, config.StreetLeafSpray, StreetLeafMaterialName, "#FFFFFF");
-                BuildBroadleaf(new Random(381 + i * 157), out trunks[i], out crowns[i]);
-                assets.Add(trunks[i]);
-                assets.Add(crowns[i]);
+                BuildBroadleaf(new Random(381 + i * 157), out broadleafTrunks[i], out broadleafCrowns[i]);
+                assets.Add(broadleafTrunks[i]);
+                assets.Add(broadleafCrowns[i]);
             }
             SetStreetSeason(TycoonDayConditions.Season.Autumn);
 
@@ -66,19 +67,11 @@ namespace Unhyeongung.Tycoon
                 float x = row == 0 ? -49.12f : median ? -60f : -70.95f;
                 foreach (float z in rows[row])
                 {
-                    int variant = treeVariation.Next(crowns.Length);
+                    int variant = treeVariation.Next(broadleafCrowns.Length);
                     float height = Variation(treeVariation, .93f, 1.14f) * (median ? .70f : 1f);
                     float spread = Variation(treeVariation, .87f, 1.09f) * (median ? .81f : 1f);
-                    var tree = new GameObject("Samil street tree").transform;
-                    tree.SetParent(plantings, false);
-                    tree.localPosition = new Vector3(x, median ? .23f : .17f, z);
-                    tree.localRotation = Quaternion.Euler(0f, Variation(treeVariation, 0f, 360f), 0f);
-                    tree.localScale = new Vector3(spread, height, spread);
-                    AddMesh(tree, trunks[variant], bark, true);
-                    var crown = new GameObject(StreetCanopyName, typeof(MeshFilter), typeof(MeshRenderer));
-                    crown.transform.SetParent(tree, false);
-                    crown.GetComponent<MeshFilter>().sharedMesh = crowns[variant];
-                    crown.GetComponent<MeshRenderer>().sharedMaterial = streetLeaves[variant];
+                    var tree = AddBoundaryTree(plantings, new Vector3(x, median ? .23f : .17f, z), variant,
+                        Variation(treeVariation, 0f, 360f), height, spread, "Samil street tree");
                     var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
                     trunk.center = Vector3.up * 1.8f;
                     trunk.height = 3.6f;
@@ -114,6 +107,24 @@ namespace Unhyeongung.Tycoon
             }
         }
 
+        // The street and the neighbouring gardens share the meshes and seasonal leaf materials.
+        private Transform AddBoundaryTree(Transform parent, Vector3 feet, int variant, float yaw,
+            float heightScale, float spreadScale, string treeName = "Boundary broadleaf")
+        {
+            if (broadleafCrowns[variant] == null) return null;
+            var tree = new GameObject(treeName).transform;
+            tree.SetParent(parent, false);
+            tree.localPosition = feet;
+            tree.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            tree.localScale = new Vector3(spreadScale, heightScale, spreadScale);
+            AddMesh(tree, broadleafTrunks[variant], broadleafBark, true);
+            var crown = new GameObject(StreetCanopyName, typeof(MeshFilter), typeof(MeshRenderer));
+            crown.transform.SetParent(tree, false);
+            crown.GetComponent<MeshFilter>().sharedMesh = broadleafCrowns[variant];
+            crown.GetComponent<MeshRenderer>().sharedMaterial = streetLeaves[variant];
+            return tree;
+        }
+
         private Material LeafSpray(Shader lit, Texture2D texture, string label, string tint)
         {
             var material = Material(lit, label, tint, texture, .08f);
@@ -131,6 +142,7 @@ namespace Unhyeongung.Tycoon
 
         public void SetStreetSeason(TycoonDayConditions.Season season)
         {
+            SetGardenShrubSeason(season);
             for (int i = 0; i < streetLeaves.Length; ++i)
             {
                 if (streetLeaves[i] == null) continue;

@@ -289,7 +289,7 @@ namespace Unhyeongung.Tycoon
             if (!Physics.Raycast(origin, direction, out hit, distance, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.normal.y) > .55f) return false;
             for (var part = hit.collider.transform; part != null; part = part.parent)
-                if (part.name == "Estate Perimeter" ||
+                if (part.name == "Estate Perimeter" || part.name == TycoonStreetGeometry.RetainingWallColliderName ||
                     part.name.IndexOf("_Damjang_", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;
         }

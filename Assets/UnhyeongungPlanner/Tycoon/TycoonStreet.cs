@@ -10,6 +10,7 @@ namespace Unhyeongung.Tycoon
         private const float GateBlendHalfWidth = 2.6f;
         private readonly TycoonStreetGeometry geometry;
         private readonly Camera camera;
+        private readonly float originalFarClip;
         private readonly Vector3 gate;
         private readonly AudioSource streetTraffic, courtyard;
         private readonly AudioLowPassFilter streetFilter;
@@ -18,6 +19,8 @@ namespace Unhyeongung.Tycoon
         public TycoonStreet(TycoonOperationConfig config, Transform parent, Camera camera, Vector3 gate)
         {
             this.camera = camera;
+            originalFarClip = camera.farClipPlane;
+            camera.farClipPlane = Mathf.Max(originalFarClip, TycoonNamsan.ViewDistance);
             this.gate = gate;
             geometry = new TycoonStreetGeometry(config, parent, gate, camera.cullingMask);
 
@@ -35,7 +38,7 @@ namespace Unhyeongung.Tycoon
             // historic enclosure starts farther west, below the forecourt's south wall.
             float mainCourt = Mathf.Min(feet.x - gate.x, 24f - feet.z, feet.z + 21f);
             float westCourt = Mathf.Min(feet.x + 46.3f, gate.z - 2.91f - feet.z, feet.z + 20f);
-            float signedDistance = Mathf.Max(mainCourt, westCourt);
+            float signedDistance = Mathf.Max(Mathf.Max(mainCourt, westCourt), geometry.ForecourtInteriorDistance(feet));
             float target = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-GateBlendHalfWidth, GateBlendHalfWidth, signedDistance));
             inside = immediate ? target : Mathf.Lerp(inside, target, 1f - Mathf.Exp(-delta * 5f));
 
@@ -53,6 +56,7 @@ namespace Unhyeongung.Tycoon
 
         public void Dispose()
         {
+            if (camera != null) camera.farClipPlane = originalFarClip;
             geometry.Dispose();
             if (streetTraffic != null) Object.Destroy(streetTraffic.gameObject);
             if (courtyard != null) Object.Destroy(courtyard.gameObject);

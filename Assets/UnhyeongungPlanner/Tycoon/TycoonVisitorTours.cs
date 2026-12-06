@@ -31,6 +31,10 @@ namespace Unhyeongung.Tycoon
         private static readonly Vector3 WestTurn = new Vector3(-42.05f, 0f, -12.85f);
         private static readonly Vector3 GatePhotoPoint = new Vector3(-21.75f, 0f, 12.8f);
         private static readonly Vector3 GateFacade = new Vector3(-19.9f, 2.3f, 14.1f);
+        private static readonly Vector3[] HallViews =
+        {
+            Building, new Vector3(-3.98f, 4.2f, -4.13f), new Vector3(31.11f, 4.4f, 2.86f)
+        };
         private static readonly Vector3[] SignDirections = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
         private readonly TycoonOperationConfig config;
         private readonly TycoonOperations operations;
@@ -55,8 +59,11 @@ namespace Unhyeongung.Tycoon
             var stops = new List<Stop>(route.Length + 11);
             int variant = Random.Range(0, 3);
             bool group = (ordinal - 1) / 3 % 3 == 0;
+            float lateralOffset = Random.Range(-2.8f, 2.8f);
+            bool wantsPhoto = Random.value < .6f;
             for (int i = 0; i <= porchIndex - 2; ++i)
             {
+                if (i > 0) AddCourtyardWalk(stops, route[i - 1], route[i], lateralOffset, ref wantsPhoto);
                 stops.Add(new Stop(route[i], i == 0 ? Action.Discard : Action.Walk));
                 if (i != 0 || group || variant != 2 || !Clear(route[i], GatePhotoPoint)) continue;
                 stops.Add(new Stop(GatePhotoPoint, Action.Photograph, GateFacade));
@@ -101,8 +108,72 @@ namespace Unhyeongung.Tycoon
                 stops.Add(new Stop(config.InteriorStop, Action.Interior, config.InteriorStop + Vector3.right + Vector3.up * 1.15f));
             stops.Add(new Stop(porch, Action.LeavePorch, exitShortcut: approachIndex));
             stops.Add(new Stop(stair, exitShortcut: approachIndex - 1));
-            stops.Add(new Stop(route[route.Length - 1], Action.Rest, Building));
+            var rest = route[route.Length - 1];
+            var offset = Random.insideUnitCircle * 1.3f;
+            var restSpot = rest + new Vector3(offset.x, 0f, offset.y);
+            stops.Add(new Stop(CanWalkLevel(stair, restSpot) ? restSpot : rest, Action.Rest, Building));
             return stops;
+        }
+
+        private static void AddCourtyardWalk(List<Stop> stops, Vector3 start, Vector3 end, float lateralOffset, ref bool wantsPhoto)
+        {
+            var along = end - start;
+            float length = along.magnitude;
+            if (length < 4f || Mathf.Abs(along.y) > .12f) return;
+            var across = Vector3.Cross(Vector3.up, along.normalized);
+            int legs = Mathf.Max(2, Mathf.CeilToInt(length / 9f));
+            int photoStop = wantsPhoto && length > 18f ? Random.Range(1, legs) : -1;
+            var previous = start;
+            float offset = Mathf.Clamp(lateralOffset, -length * .22f, length * .22f);
+            for (int i = 1; i < legs; ++i)
+            {
+                float t = (float)i / legs;
+                var center = Vector3.Lerp(start, end, t);
+                var nextCenter = Vector3.Lerp(start, end, (float)(i + 1) / legs);
+                var shift = across * (offset * Random.Range(.77f, 1.13f));
+                var point = center;
+                // Both legs must be usable, including the return to the authored path at a bottleneck.
+                for (int attempt = 0; attempt < 3; ++attempt)
+                {
+                    var candidate = center + shift;
+                    if (CanWalkLevel(previous, candidate) && CanWalkLevel(candidate, nextCenter))
+                    {
+                        point = candidate;
+                        break;
+                    }
+                    shift *= .5f;
+                }
+                var stop = new Stop(point);
+                if (i == photoStop)
+                {
+                    var view = HallViews[0];
+                    foreach (var hall in HallViews)
+                        if ((hall - point).sqrMagnitude < (view - point).sqrMagnitude) view = hall;
+                    var eye = point + Vector3.up * 1.52f;
+                    if (!Physics.Linecast(eye, view, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                        (hit.point - view).sqrMagnitude < 4f)
+                    {
+                        stop = new Stop(point, Action.Photograph, view);
+                        wantsPhoto = false;
+                    }
+                }
+                stops.Add(stop);
+                previous = point;
+            }
+        }
+
+        private static bool CanWalkLevel(Vector3 from, Vector3 to)
+        {
+            if (!Clear(from, to)) return false;
+            int samples = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to) / 1f));
+            for (int i = 1; i <= samples; ++i)
+            {
+                var point = Vector3.Lerp(from, to, (float)i / samples);
+                if (!Physics.Raycast(point + Vector3.up * .19f, Vector3.down, out var hit,
+                        .38f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.normal.y < .85f)
+                    return false;
+            }
+            return true;
         }
 
         public Transform AddBenchVisit(List<Stop> route, Vector3 from, HashSet<Transform> occupied)
@@ -184,7 +255,8 @@ namespace Unhyeongung.Tycoon
             Vector3 upper = from + Vector3.up * 1.43f;
             Vector3 delta = to - from;
             const float radius = .17f;
-            return !Physics.CheckCapsule(to + Vector3.up * .38f, to + Vector3.up * 1.43f, radius,
+            return !TycoonStreetGeometry.CrossesGardenBed(from, to, radius) &&
+                   !Physics.CheckCapsule(to + Vector3.up * .38f, to + Vector3.up * 1.43f, radius,
                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                    (delta.sqrMagnitude < .001f ||
                     !Physics.CapsuleCast(lower, upper, radius, delta.normalized, delta.magnitude,

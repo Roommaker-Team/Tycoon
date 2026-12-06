@@ -31,7 +31,10 @@ namespace Unhyeongung.Tycoon
         private const float Gravity = 20f;
         private const float GroundStickSpeed = 2f;
         private const float TerminalFallSpeed = 30f;
-        private static readonly Vector3 EyeOffset = Vector3.up * 1.56f;
+        private const float StandingHeight = 1.7f;
+        private const float EyeToCrown = .14f;
+        private float eyeHeight = StandingHeight - EyeToCrown;
+        private TycoonLowPassage iroPassage;
         private RoomPlannerUI planner;
         private PlacementController placement;
         private OrbitCameraController orbit;
@@ -59,6 +62,7 @@ namespace Unhyeongung.Tycoon
                 return;
             }
 
+            iroPassage = TycoonLowPassage.Find();
             ConfigureOperations();
             planner.ShowStageSelectOnStart = false;
             planner.enabled = false;
@@ -75,9 +79,9 @@ namespace Unhyeongung.Tycoon
             body.transform.SetParent(transform, false);
             body.transform.position = street != null ? TycoonStreet.Arrival : playerStart;
             player = body.AddComponent<CharacterController>();
-            player.height = 1.7f;
+            player.height = StandingHeight;
             player.radius = 0.24f;
-            player.center = Vector3.up * 0.85f;
+            player.center = Vector3.up * (StandingHeight * .5f);
             player.stepOffset = stepHeight;
             player.skinWidth = 0.035f;
             player.minMoveDistance = 0f;
@@ -150,16 +154,36 @@ namespace Unhyeongung.Tycoon
             var ray = new Ray(worldCamera.transform.position, worldCamera.transform.forward);
             bool hitTarget = Physics.Raycast(ray, out var hit, interactionDistance, Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Collide);
-            if (hitTarget && hit.collider != gateTarget && TryFieldInteraction(hit.collider, interact, out interaction))
-                return true;
-
             // A ray starting inside the gate trigger cannot hit its own collider.
-            if (hit.collider != gateTarget && gateTarget.ClosestPoint(ray.origin) != ray.origin) return false;
+            if (hit.collider == gateTarget || gateTarget.ClosestPoint(ray.origin) == ray.origin)
+            {
+                if (hitTarget && hit.collider != gateTarget && TryFieldInteraction(hit.collider, interact, out interaction))
+                    return true;
+                if (admit) AdmitVisitor();
+                else if (interact) InteractWithGate();
+                interaction = GatePrompt();
+                return true;
+            }
 
-            if (admit) AdmitVisitor();
-            else if (interact) InteractWithGate();
-            interaction = GatePrompt();
-            return true;
+            const float doorSurfaceTolerance = .01f;
+            if (TycoonPalaceDoor.TryFromRay(ray, interactionDistance, out var door, out float distance) &&
+                (!hitTarget || distance <= hit.distance + doorSurfaceTolerance))
+            {
+                interaction = InteractWithDoor(door, interact);
+                return true;
+            }
+            return hitTarget && TryFieldInteraction(hit.collider, interact, out interaction);
+        }
+
+        private string InteractWithDoor(TycoonPalaceDoor door, bool interact)
+        {
+            if (door == tourEntrance && (Phase == DayPhase.Open || Phase == DayPhase.Closing))
+                return $"{door.BuildingName} 관람 중 · 출입문 개방";
+            if (door.IsOpen && door.IsObstructed)
+                return $"{door.BuildingName} 문에서 비켜서면 닫을 수 있습니다.";
+
+            if (interact) door.TrySetOpen(!door.IsOpen);
+            return door.IsOpen ? $"E  {door.BuildingName} 문 닫기" : $"E  {door.BuildingName} 문 열기";
         }
 
         private bool TryFieldInteraction(Collider target, bool interact, out string interaction)
@@ -217,9 +241,29 @@ namespace Unhyeongung.Tycoon
 
         private void MovePlayer(Vector3 walking, bool jumpPressed, float deltaTime)
         {
+            float height = TycoonPalaceDoor.WalkHeightAt(player.transform.position, player.radius, StandingHeight);
+            float undercroftHeight = iroPassage.WalkHeightAt(player.transform.position, player.radius, StandingHeight);
+            height = Mathf.Min(height, undercroftHeight);
+            if (height > player.height)
+            {
+                // Stand up only after the head has cleared the lintel on either side.
+                var head = player.transform.position + Vector3.up * (player.height - player.radius);
+                if (Physics.SphereCast(head, player.radius, Vector3.up, out _, height - player.height,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    height = player.height;
+            }
+            if (!Mathf.Approximately(height, player.height))
+            {
+                player.height = height;
+                player.center = Vector3.up * (height * .5f);
+            }
+            eyeHeight = Mathf.MoveTowards(eyeHeight, height - EyeToCrown, deltaTime * 3f);
             bool grounded = player.isGrounded && verticalSpeed <= 0f;
-            bool jumping = grounded && jumpPressed;
-            player.stepOffset = grounded && !jumping ? stepHeight : 0f;
+            bool jumping = grounded && jumpPressed && undercroftHeight >= StandingHeight;
+            // The gallery has a five-centimetre stone sill. A normal stair step would lift
+            // the capsule into the low lintel, while disabling steps strands it at the sill.
+            float availableStep = undercroftHeight < StandingHeight ? Mathf.Min(stepHeight, .085f) : stepHeight;
+            player.stepOffset = grounded && !jumping ? availableStep : 0f;
 
             if (jumping) verticalSpeed = Mathf.Sqrt(2f * Gravity * jumpHeight);
             else if (grounded) verticalSpeed = -GroundStickSpeed;
@@ -256,7 +300,8 @@ namespace Unhyeongung.Tycoon
                 case DayPhase.BeforeOpening:
                     if (!operations.CanOpen(Day)) return;
                     operations.Open(Day);
-                    SetTourEntranceOpen(true);
+                    tourEntranceClosePending = false;
+                    tourEntrance?.TrySetOpen(true);
                     visitors.Open(operations.OpeningDemand);
                     staff.StartShift();
                     RemainingOpenSeconds = openingSeconds;
@@ -326,7 +371,7 @@ namespace Unhyeongung.Tycoon
         }
 
         private void ApplyFirstPersonView() => worldCamera.transform.SetPositionAndRotation(
-            player.transform.position + EyeOffset, Quaternion.Euler(pitch, yaw, 0f));
+            player.transform.position + Vector3.up * eyeHeight, Quaternion.Euler(pitch, yaw, 0f));
 
         private void SetCursorLocked(bool locked)
         {

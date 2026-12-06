@@ -16,7 +16,8 @@ namespace Unhyeongung.Tycoon
         [SerializeField] private Mesh tourOpenWall;
         [SerializeField] private Mesh tourOpenCollision;
         [SerializeField] private Renderer tourSiteSign;
-        private Mesh closedTourWall, closedTourCollision;
+        private TycoonPalaceDoor tourEntrance;
+        private bool tourEntranceClosePending;
         private TycoonOperations operations;
         private TycoonVisitors visitors;
         private TycoonCleaning cleaning;
@@ -42,8 +43,9 @@ namespace Unhyeongung.Tycoon
                 gate.y = 0f;
                 street = new TycoonStreet(operationConfig, transform, worldCamera, gate);
             }
-            if (tourEntranceWall != null) closedTourWall = tourEntranceWall.sharedMesh;
-            if (tourEntranceCollision != null) closedTourCollision = tourEntranceCollision.sharedMesh;
+            tourEntrance = TycoonPalaceEntrances.InstallNoandang(tourEntranceDoors, tourEntranceWall,
+                tourEntranceCollision, tourOpenWall, tourOpenCollision);
+            TycoonPalaceEntrances.InstallAdditional();
             var tours = new TycoonVisitorTours(operationConfig, operations, placement, tourSiteSign);
             visitors = new TycoonVisitors(operationConfig, cleaning, tours, transform);
             roof = new TycoonRoof(operationConfig, visibility, transform);
@@ -83,13 +85,16 @@ namespace Unhyeongung.Tycoon
             cleaning.TickPlayerWork(delta, Phase != DayPhase.Closing && !IsInPlacement &&
                 !operationsUI.Visible && Cursor.lockState == CursorLockMode.Locked, interactionDistance);
             if (Phase == DayPhase.Open) staff.Tick(delta);
+            if (tourEntranceClosePending && (!tourEntrance.IsOpen || tourEntrance.TrySetOpen(false)))
+                tourEntranceClosePending = false;
             if (Phase == DayPhase.Closing && visitors.InsideCount == 0) FinishClosing();
         }
 
         private void FinishClosing()
         {
             Phase = DayPhase.AfterClosing;
-            SetTourEntranceOpen(false);
+            // Settlement proceeds even while a player is standing in the doorway.
+            tourEntranceClosePending = tourEntrance != null && tourEntrance.IsOpen && !tourEntrance.TrySetOpen(false);
             ShowOperations();
         }
 
@@ -220,17 +225,6 @@ namespace Unhyeongung.Tycoon
             Phase = DayPhase.Closing;
             visitors.Close();
             staff.EndShift();
-        }
-
-        private void SetTourEntranceOpen(bool open)
-        {
-            foreach (var door in tourEntranceDoors)
-                if (door != null) door.SetActive(!open);
-            if (tourEntranceWall != null && tourOpenWall != null)
-                tourEntranceWall.sharedMesh = open ? tourOpenWall : closedTourWall;
-            if (tourEntranceCollision != null && tourOpenCollision != null)
-                tourEntranceCollision.sharedMesh = open ? tourOpenCollision : closedTourCollision;
-            Physics.SyncTransforms();
         }
 
         private void AdmitVisitor()

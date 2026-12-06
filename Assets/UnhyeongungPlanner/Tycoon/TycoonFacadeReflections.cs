@@ -41,7 +41,7 @@ namespace Unhyeongung.Tycoon
             camera.aspect = 1f;
             camera.fieldOfView = 90f;
             camera.nearClipPlane = .25f;
-            camera.farClipPlane = 650f;
+            camera.farClipPlane = TycoonNamsan.ViewDistance;
             camera.allowMSAA = false;
             camera.useOcclusionCulling = false;
 

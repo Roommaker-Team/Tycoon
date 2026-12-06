@@ -49,6 +49,10 @@ namespace Unhyeongung.Tycoon
         public Texture2D SnowTexture;
         public Shader SnowCoatShader, WinterFoliageShader;
         public Texture2D StreetAsphalt, StreetPavers, PalaceSidewalkGranite;
+        public Texture2D CourtyardDirt;
+        public Texture2D CourtyardSand;
+        public Mesh CourtyardWallTile;
+        public Texture2D PalaceTimber;
         public Texture2D StreetLeafSpray, StreetBark, HedgeLeaves;
         public Texture2D FacadeGranite, ClayBrick, PrecastPanels, MineralPlaster;
         public Texture2D FacadeGraniteNormal, ClayBrickNormal, PrecastPanelsNormal, MineralPlasterNormal;

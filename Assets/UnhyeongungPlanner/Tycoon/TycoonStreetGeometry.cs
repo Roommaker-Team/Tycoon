@@ -16,7 +16,8 @@ namespace Unhyeongung.Tycoon
         private readonly Material glass, shadedGlass, gardenGlass;
         private readonly Material distantGlass, distantLight, distantStone, distantTrim;
         private readonly Material masonry, brick, slate, greenRoof, dustyRoof, redReflector;
-        private readonly Dictionary<Material, Surface> surfaces = new();
+        internal const string NeighbourhoodRoofName = "Neighbourhood roof surface";
+        private readonly Dictionary<(Material material, bool snowRoof), Surface> surfaces = new();
 
         public TycoonStreetGeometry(TycoonOperationConfig config, Transform parent, Vector3 gate, int cullingMask)
         {
@@ -57,6 +58,13 @@ namespace Unhyeongung.Tycoon
             BuildRoad(config);
             BuildOppositeBuildings();
             BuildUrbanBlocks();
+            BuildDirectionalLandmarks();
+            BuildSurveyTerrain(config);
+            BuildGardenWalk(config);
+            BuildSurveyBoundary();
+            var surveyWood = config.PalaceTimber;
+            BuildSurveyDetails(config, surveyWood);
+            BuildIrodangPassage(config, surveyWood);
             BuildSkyline();
             BuildNamsan(config);
             if (config.FacadeGlassShader != null && config.FacadeGlassShader.isSupported)
@@ -68,6 +76,8 @@ namespace Unhyeongung.Tycoon
 
         public void Dispose()
         {
+            RestoreSurveyDetails();
+            RestoreSurveyBoundary();
             reflections?.Dispose();
             Object.Destroy(root.gameObject);
             foreach (var asset in assets) Object.Destroy(asset);
@@ -154,6 +164,7 @@ namespace Unhyeongung.Tycoon
             BuildAngukWayfinding(section);
             Flush(section);
             BuildStreetPlanting(config);
+            BuildSchoolFrontage(slabs);
         }
 
         private void TrafficSignals(float crossingZ)
@@ -254,7 +265,7 @@ namespace Unhyeongung.Tycoon
 
         private void BuildSkyline()
         {
-            // Distances and heights scale together to keep horizontal bearings and viewing angles.
+            // Keep surveyed towers at their map distances so their bearings remain stable across the grounds.
             Tower("Centropolis A", 211f, 560f, 110f, 32f, 30f, distantGlass, 3);
             Tower("Centropolis B", 204f, 560f, 110f, 31f, 30f, distantLight, 3);
             Tower("Jongno Tower", 206f, 640f, 104f, 32f, 28f, distantLight, 1);
@@ -263,7 +274,6 @@ namespace Unhyeongung.Tycoon
             Tower("Center 1 east", 187f, 970f, 119f, 33f, 34f, distantLight, 0);
             Tower("Twintree B", 264f, 550f, 92f, 32f, 27f, distantGlass, 4);
             Tower("Twintree A", 265f, 620f, 100f, 32f, 29f, distantLight, 4);
-            Tower("Hyundai Building", 14f, 270f, 72f, 39f, 33f, distantStone, 0);
             Tower("Orakai", 171f, 330f, 64f, 24f, 23f, distantStone, 2);
             Tower("Gwanghwamun D Tower", 231f, 880f, 104f, 52f, 35f, distantGlass, 3);
             Tower("Ferrum Tower", 194f, 1020f, 99f, 27f, 24f, distantGlass, 4);
@@ -275,13 +285,15 @@ namespace Unhyeongung.Tycoon
         private void Tower(string label, float bearing, float meters, float height, float width, float depth,
             Material cladding, int shape)
         {
-            const float scale = .34f;
-            Vector3 position = gate + Bearing(bearing) * (meters * scale);
-            float x = position.x, z = position.z;
-            height *= scale;
-            width *= scale;
-            depth *= scale;
+            const float detailUnit = 1f / .34f; // Facade trim dimensions were authored on a reduced model.
+            Vector3 position = gate + Bearing(bearing) * meters;
+            const float x = 0f, z = 0f;
+            height /= detailUnit;
+            width /= detailUnit;
+            depth /= detailUnit;
             var tower = Group(label);
+            tower.localPosition = position;
+            tower.localScale = Vector3.one * detailUnit;
             float shaft = shape == 1 ? height * .72f : height;
             float lower = shape == 4 ? shaft * .63f : shaft;
             Box(cladding, x, -1.2f, z, depth, lower + 1.2f, width);
@@ -333,11 +345,11 @@ namespace Unhyeongung.Tycoon
             var tower = Group("N Seoul Tower");
             Vector3 center = TycoonNamsan.Position(gate, 177.2f, 2750f, 243f);
             float x = center.x, z = center.z;
-            Box(distantLight, x, center.y - 1.3f, z, 1.75f, 29f, 1.75f);
-            Box(distantTrim, x, center.y + 26.15f, z, 5.25f, 3.3f, 5.25f);
-            Box(distantLight, x, center.y + 29.35f, z, 4.85f, 1.18f, 4.85f);
-            Box(distantLight, x, center.y + 30.50f, z, .9f, 8.90f, .9f);
-            Box(granite, x, center.y + 39.36f, z, .53f, 3.2f, .53f);
+            Box(distantLight, x, center.y - 2f, z, 8.75f, 142f, 8.75f);
+            Box(distantTrim, x, center.y + 140f, z, 26.25f, 16.5f, 26.25f);
+            Box(distantLight, x, center.y + 156.5f, z, 24.25f, 6f, 24.25f);
+            Box(distantLight, x, center.y + 162.5f, z, 4.5f, 49f, 4.5f);
+            Box(granite, x, center.y + 211.5f, z, 2.65f, 25.2f, 2.65f);
             Flush(tower);
         }
 
@@ -391,23 +403,24 @@ namespace Unhyeongung.Tycoon
             Box(material, x, top - .006f, z, width, .006f, length);
 
         private void Box(Material material, float x, float bottom, float z, float width, float height, float depth,
-            Transform collision = null)
+            Transform collision = null, bool snowRoof = false)
         {
             var size = new Vector3(width, height, depth);
             var center = new Vector3(x, bottom + height / 2f, z);
-            SurfaceFor(material).Box(center - size / 2f, center + size / 2f);
+            SurfaceFor(material, snowRoof).Box(center - size / 2f, center + size / 2f);
             if (collision == null) return;
             var collider = collision.gameObject.AddComponent<BoxCollider>();
             collider.center = center;
             collider.size = size;
         }
 
-        private Surface SurfaceFor(Material material)
+        private Surface SurfaceFor(Material material, bool snowRoof = false)
         {
-            if (!surfaces.TryGetValue(material, out var surface))
+            var key = (material, snowRoof);
+            if (!surfaces.TryGetValue(key, out var surface))
             {
                 surface = new Surface();
-                surfaces.Add(material, surface);
+                surfaces.Add(key, surface);
             }
             return surface;
         }
@@ -416,16 +429,16 @@ namespace Unhyeongung.Tycoon
             foreach (var entry in surfaces)
             {
                 var mesh = entry.Value.Mesh();
-                if (entry.Key.IsKeywordEnabled("_NORMALMAP")) mesh.RecalculateTangents();
+                if (entry.Key.material.IsKeywordEnabled("_NORMALMAP")) mesh.RecalculateTangents();
                 assets.Add(mesh);
-                AddMesh(parent, mesh, entry.Key, true);
+                AddMesh(parent, mesh, entry.Key.material, true, entry.Key.snowRoof ? NeighbourhoodRoofName : null);
             }
             surfaces.Clear();
         }
 
-        private static void AddMesh(Transform parent, Mesh mesh, Material material, bool shadows)
+        private static void AddMesh(Transform parent, Mesh mesh, Material material, bool shadows, string name = null)
         {
-            var child = new GameObject(material.name);
+            var child = new GameObject(name ?? material.name);
             child.transform.SetParent(parent, false);
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = child.AddComponent<MeshRenderer>();

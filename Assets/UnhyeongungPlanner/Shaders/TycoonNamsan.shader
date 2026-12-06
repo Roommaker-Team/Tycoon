@@ -43,11 +43,11 @@ Shader "Unhyeongung/Distant Namsan"
             {
                 half shade = saturate(dot(normalize(input.normalWS), normalize(float3(-0.6, 0.75, 0.29))));
                 half height = saturate(input.terrain.x / 215.0);
-                half forestGrain = sin(input.positionWS.x * 6.1 + input.positionWS.z * 2.7) *
-                    sin(input.positionWS.x * 3.7 - input.positionWS.z * 5.2);
+                half forestGrain = sin(input.positionWS.x * 1.10 + input.positionWS.z * 0.49) *
+                    sin(input.positionWS.x * 0.67 - input.positionWS.z * 0.94);
                 half textureWeight = saturate(input.terrain.y * 0.62 + shade * 0.36 + forestGrain * 0.045);
                 half3 forest = lerp(half3(0.105, 0.155, 0.176), half3(0.214, 0.274, 0.274), textureWeight);
-                half haze = saturate(0.54 - height * 0.32 + (distance(_WorldSpaceCameraPos, input.positionWS) - 450.0) / 1850.0);
+                half haze = saturate(0.54 - height * 0.32 + (distance(_WorldSpaceCameraPos, input.positionWS) - 2500.0) / 10280.0);
                 return half4(lerp(forest, half3(0.49, 0.59, 0.66), haze), 1.0);
             }
             ENDHLSL
