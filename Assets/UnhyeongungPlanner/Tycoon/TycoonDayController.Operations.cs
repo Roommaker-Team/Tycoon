@@ -55,7 +55,7 @@ namespace Unhyeongung.Tycoon
             placement.AvailableStock = operations.Available;
             placement.PlacementError = operations.PlacementError;
             placement.ValidPlacementHint = operations.ValidPlacementHint;
-            planner.Stages = Array.FindAll(planner.Stages, stage => stage != null && stage.BuildingName == "노안당");
+            // Keep all configured building stages available.
         }
 
         private void StartOperations()
