@@ -342,14 +342,19 @@ namespace Unhyeongung.Tycoon
             WallRun(southCorner, new Vector3(southCap, 0f, southFace));
             WallRun(new Vector3(northCap, 0f, northFace), northCorner);
             // These two ends join the original estate walls, which stay in the original world frame.
-            WallRun(new Vector3(-46.6f, 0f, 10.96f) - TycoonSitePlan.MapOffset, southCorner);
+            // The return beside Noandang meets an unscaled estate tile sunk 1 cm into the sand.
+            float innerRidge = config.CourtyardWallTile != null ? config.CourtyardWallTile.bounds.max.y - .01f : 1.47f;
+            WallRun(new Vector3(-46.6f, 0f, 10.96f) - TycoonSitePlan.MapOffset, southCorner, innerRidge);
             WallRun(new Vector3(51f, 0f, 23.3f) - TycoonSitePlan.MapOffset, northCorner);
 
-            void WallRun(Vector3 start, Vector3 end)
+            void WallRun(Vector3 start, Vector3 end, float? targetRidge = null)
             {
                 var segment = GroupUnder(wall, "Frontage wall section");
                 segment.localPosition = start;
                 segment.localRotation = Quaternion.LookRotation(end - start);
+                const float ridgeHeight = 3.01f;
+                if (targetRidge.HasValue)
+                    segment.localScale = new Vector3(1f, targetRidge.Value / ridgeHeight, 1f);
                 float length = Vector3.Distance(start, end);
                 void Block(Material material, float along, float across, float bottom, float span, float depth,
                     float height, bool solid = false)
@@ -359,7 +364,13 @@ namespace Unhyeongung.Tycoon
                 Vector3 Eave(float along, float across, float y) =>
                     new Vector3(across, y, along);
 
-                Block(mortar, length * .5f, 0f, .13f, length, .34f, 1.68f, true);
+                Block(mortar, length * .5f, 0f, .13f, length, .34f, 1.68f, !targetRidge.HasValue);
+                if (targetRidge.HasValue)
+                {
+                    var stop = segment.gameObject.AddComponent<BoxCollider>();
+                    stop.center = new Vector3(0f, ridgeHeight * .5f, length * .5f);
+                    stop.size = new Vector3(.38f, ridgeHeight, length);
+                }
                 for (int course = 0; course < 6; course++)
                 {
                     for (float along = (course % 2 == 0 ? 0f : -.32f); along < length; along += .64f)

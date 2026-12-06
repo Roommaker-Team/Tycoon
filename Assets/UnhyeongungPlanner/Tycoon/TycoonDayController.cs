@@ -123,6 +123,7 @@ namespace Unhyeongung.Tycoon
 
             if (IsInPlacement)
             {
+                if (keys != null && keys.escapeKey.wasPressedThisFrame) ExitPlacement();
                 RefreshHud();
                 return;
             }

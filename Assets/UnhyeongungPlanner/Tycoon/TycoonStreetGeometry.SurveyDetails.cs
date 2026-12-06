@@ -28,8 +28,6 @@ namespace Unhyeongung.Tycoon
             var positiveX = Vector3.right;
             TileRun(new Vector3(GateOneEast, 0f, CourtFront), positiveX, GateTwoWest - GateOneEast, 1.32f);
             TileRun(new Vector3(GateTwoEast, 0f, CourtFront), positiveX, CourtEast - GateTwoEast, 1.32f);
-            StopWall(GateOneEast, GateTwoWest, CourtFront, 1.94f);
-            StopWall(GateTwoEast, CourtEast, CourtFront, 1.94f);
 
             var mortar = Material(granite.shader, "Flower wall lime mortar", "#E3D4B9", config.MineralPlaster);
             var timber = Material(granite.shader, "Gate weathered posts", "#B9A08C", woodGrain);
@@ -39,6 +37,13 @@ namespace Unhyeongung.Tycoon
                 MakeFlowerWallTexture(), .09f);
             DressWall(GateOneEast, GateTwoWest);
             DressWall(GateTwoEast, CourtEast);
+            // Return the flower wall from the Daemoonchae end post to the outside of the gate jamb.
+            var hallPost = new Vector3(-18.19f, 0f, 20.81f);
+            var gateJamb = new Vector3((CourtWest + GateOneEast) * .5f - 1.53f, 0f, CourtFront);
+            var alongReturn = (gateJamb - hallPost).normalized;
+            TileRun(hallPost, alongReturn, Vector3.Distance(hallPost, gateJamb), 1.32f);
+            var panelOffset = Vector3.Cross(alongReturn, Vector3.up) * .149f;
+            AddPanel(hallPost + panelOffset, gateJamb + panelOffset, 3);
             BuildCourtGate(boundary, (CourtWest + GateOneEast) * .5f, timber, stone);
             BuildCourtGate(boundary, (GateTwoWest + GateTwoEast) * .5f, timber, stone);
             Flush(boundary);
@@ -98,12 +103,13 @@ namespace Unhyeongung.Tycoon
                     tile.GetComponent<MeshFilter>().sharedMesh=tileMesh;
                     tile.GetComponent<MeshRenderer>().sharedMaterial=wallMaterial;
                 }
-            }
-            void StopWall(float from,float to,float z,float height)
-            {
-                var stop=boundary.gameObject.AddComponent<BoxCollider>();
-                stop.center=new Vector3((from+to)*.5f,height*.5f-.005f,z);
-                stop.size=new Vector3(to-from,height+.01f,.28f);
+                const float height = 1.94f;
+                var collision = GroupUnder(boundary, "Flower wall collision");
+                collision.localPosition = from + along * (length * .5f);
+                collision.localRotation = rotation;
+                var stop = collision.gameObject.AddComponent<BoxCollider>();
+                stop.center = Vector3.up * (height * .5f - .005f);
+                stop.size = new Vector3(length, height + .01f, .28f);
             }
         }
 
