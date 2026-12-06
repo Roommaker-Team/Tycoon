@@ -21,7 +21,7 @@ namespace Unhyeongung.Tycoon
         private readonly TMP_Text[] assignments = new TMP_Text[TycoonStaff.Capacity];
         private readonly UnityEngine.UI.Button[] changeZoneButtons = new UnityEngine.UI.Button[TycoonStaff.Capacity];
         private readonly TMP_Text staffBalance, staffEmpty;
-        private readonly UnityEngine.UI.Button hireCleaner, hireLogistics;
+        private readonly UnityEngine.UI.Button hireCleaner, hireLogistics, hireTicketing;
         private readonly TMP_Text cash, ticket, forecast, closeDetails, reportTitle, reportStats;
         private readonly UnityEngine.UI.Button[] buyButtons, placeButtons;
         private readonly TMP_Text[] stockLabels;
@@ -116,9 +116,18 @@ namespace Unhyeongung.Tycoon
                 Button(row, "역할 변경", 88f, 0f, 120f, () => changeRole(index));
                 changeZoneButtons[i] = Button(row, "구역 변경", 222f, 0f, 120f, () => changeZone(index));
             }
-            hireCleaner = Button(staffPanel, "청소 직원 고용", -110f, -102f, 200f, () => hire(TycoonStaff.Role.Cleaning));
-            hireLogistics = Button(staffPanel, "물류 직원 고용", 110f, -102f, 200f, () => hire(TycoonStaff.Role.Delivery));
-            Text(staffPanel, "배정은 다음 개장부터 적용됩니다. 물류 직원은 정문에서 하역합니다.", 0f, -170f, 605f, 49f, 16f, Muted);
+            hireCleaner = Button(staffPanel, "청소 직원 고용", -204f, -133f, 190f, () => hire(TycoonStaff.Role.Cleaning));
+            hireLogistics = Button(staffPanel, "물류 직원 고용", 0f, -133f, 190f, () => hire(TycoonStaff.Role.Delivery));
+            hireTicketing = Button(staffPanel, "발권 직원 고용", 204f, -133f, 190f, () => hire(TycoonStaff.Role.Ticketing));
+            Text(staffPanel, "배정은 다음 개장부터 적용됩니다.\n청소는 담당 구역에서, 하역과 자동 발권은 정문에서 진행합니다.", 0f, -189f, 605f, 52f, 16f, Muted);
+            pausePanel = Panel(backdrop, "일시 정지", new Vector2(466f, 448f));
+            Text(pausePanel, "일시 정지", 0f, 165f, 385f, 52f, 35f, Paper);
+            pauseInfo = Text(pausePanel, "", 0f, 110f, 420f, 50f, 17f, Muted);
+            resumeButton = Button(pausePanel, "계속하기", 0f, 48f, 275f, () => resumeGame());
+            Button(pausePanel, "게임 저장", 0f, -4f, 275f, () => saveGame());
+            loadButton = Button(pausePanel, "저장한 게임 불러오기", 0f, -56f, 275f, () => loadGame());
+            Button(pausePanel, "제목 화면으로", 0f, -108f, 275f, () => returnToTitle());
+            pauseMessage = Text(pausePanel, "", 0f, -172f, 424f, 56f, 15f, Muted);
             Hide();
         }
 
@@ -131,6 +140,7 @@ namespace Unhyeongung.Tycoon
             orders.gameObject.SetActive(panel == orders);
             staffPanel.gameObject.SetActive(panel == staffPanel);
             closeConfirmation.gameObject.SetActive(panel == closeConfirmation);
+            pausePanel.gameObject.SetActive(panel == pausePanel);
             root.SetActive(true);
         }
 
@@ -208,7 +218,7 @@ namespace Unhyeongung.Tycoon
             ShowPanel(staffPanel);
             staffBalance.text = $"잔액 {operations.Cash:N0}원    ·    1인 고용비 {config.StaffHiringCost:N0}원    ·    직원 {staff.Team.Count}/{TycoonStaff.Capacity}명";
             staffEmpty.gameObject.SetActive(staff.Team.Count == 0);
-            hireCleaner.interactable = hireLogistics.interactable = staff.CanHire;
+            hireCleaner.interactable = hireLogistics.interactable = hireTicketing.interactable = staff.CanHire;
             for (int i = 0; i < staffRows.Length; ++i)
             {
                 staffRows[i].gameObject.SetActive(i < staff.Team.Count);

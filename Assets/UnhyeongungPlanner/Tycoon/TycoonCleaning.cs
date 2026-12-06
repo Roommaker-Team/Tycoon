@@ -6,7 +6,7 @@ using ItemKind = Unhyeongung.Tycoon.TycoonOperationConfig.ItemKind;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonCleaning
+    internal sealed partial class TycoonCleaning
     {
         internal enum Job { Litter, Leaves, Dirt, Bin }
 
@@ -50,6 +50,8 @@ namespace Unhyeongung.Tycoon
             public Quaternion TakeoffRotation, LandedRotation;
             public float Clearance, FlightTime;
             public bool Released;
+            public TycoonLitterVisuals.Kind Kind;
+            public bool AwaitingRestoredOwner;
         }
 
         private sealed class LeafSite
@@ -69,6 +71,7 @@ namespace Unhyeongung.Tycoon
         private const int SlipperCapacity = 2;
         public const float BinRadius = 3f;
         private readonly Dictionary<Collider, Job> jobs = new Dictionary<Collider, Job>();
+        private readonly Dictionary<Collider, TycoonLitterVisuals.Kind> litterKinds = new();
         private readonly List<LitterDrop> litterDrops = new List<LitterDrop>();
         private readonly Dictionary<Collider, LeafSite> leafJobs = new Dictionary<Collider, LeafSite>();
         private readonly LeafSite[] leafSites;
@@ -180,9 +183,11 @@ namespace Unhyeongung.Tycoon
             drop = null;
             if (TryFillNearbyBin(visitor.position)) return true;
             if (untilNextLitter > 0f || !HasRoomForTask || !TryFindLanding(visitor, out var point)) return false;
+            var kind = (TycoonLitterVisuals.Kind)Random.Range(0, 4);
             drop = new LitterDrop
             {
-                Item = litterVisuals.Create(visitor, out float clearance),
+                Kind = kind,
+                Item = litterVisuals.Create(visitor, kind, out float clearance),
                 HitPoint = point,
                 LandedRotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f),
                 Clearance = clearance
@@ -218,6 +223,11 @@ namespace Unhyeongung.Tycoon
             for (int i = litterDrops.Count - 1; i >= 0; --i)
             {
                 var drop = litterDrops[i];
+                if (drop.AwaitingRestoredOwner)
+                {
+                    drop.AwaitingRestoredOwner = false;
+                    ReleaseLitter(drop);
+                }
                 if (!drop.Released) continue;
                 drop.FlightTime += delta;
                 float t = Mathf.Clamp01(drop.FlightTime / ThrowDuration);
@@ -226,11 +236,18 @@ namespace Unhyeongung.Tycoon
                 drop.Item.SetPositionAndRotation(toss, Quaternion.Slerp(drop.TakeoffRotation, drop.LandedRotation, t));
                 if (t < 1f) continue;
                 litterDrops.RemoveAt(i);
-                var hit = drop.Item.gameObject.AddComponent<BoxCollider>();
-                hit.size = new Vector3(.20f, .32f, .24f);
-                hit.isTrigger = true;
-                jobs.Add(hit, Job.Litter);
+                RegisterLitter(drop.Item, drop.Kind);
             }
+        }
+
+        private Collider RegisterLitter(Transform item, TycoonLitterVisuals.Kind kind)
+        {
+            var hit = item.gameObject.AddComponent<BoxCollider>();
+            hit.size = new Vector3(.20f, .32f, .24f);
+            hit.isTrigger = true;
+            jobs.Add(hit, Job.Litter);
+            litterKinds.Add(hit, kind);
+            return hit;
         }
 
         private float LeafGrowthDelay(int index)
@@ -688,6 +705,7 @@ namespace Unhyeongung.Tycoon
         private bool ClearFloorTask(Collider floor)
         {
             if (!jobs.Remove(floor, out var kind)) return false;
+            if (kind == Job.Litter) litterKinds.Remove(floor);
             if (kind == Job.Dirt) UpdateBriefing();
             floor.gameObject.SetActive(false);
             Object.Destroy(floor.gameObject);
@@ -757,6 +775,13 @@ namespace Unhyeongung.Tycoon
         private bool TryMakeDirt(Vector3 point)
         {
             if (!HasRoomForTask || HasJobAt(point)) return false;
+            CreateDirt(point);
+            UpdateBriefing();
+            return true;
+        }
+
+        private Collider CreateDirt(Vector3 point)
+        {
             var job = new GameObject("마루 흙자국");
             job.transform.SetParent(parent, false);
             job.transform.position = point;
@@ -772,8 +797,7 @@ namespace Unhyeongung.Tycoon
                 footprint.localRotation = Quaternion.Euler(0f, i % 2 == 0 ? 16f : -16f, 0f);
             }
             jobs.Add(hit, Job.Dirt);
-            UpdateBriefing();
-            return true;
+            return hit;
         }
 
     }

@@ -214,6 +214,16 @@ namespace Unhyeongung.Tycoon
 
         public static Vector3 BenchApproach(Transform bench) => bench.TransformPoint(Vector3.forward * .68f);
 
+        internal Transform FindPlacedBench(Vector3 savedPosition)
+        {
+            foreach (var instance in placement.PlacedInstances)
+                if (instance != null && !instance.IsPreview &&
+                    operations.IsKind(instance.Definition, TycoonOperationConfig.ItemKind.Bench) &&
+                    (instance.transform.position - savedPosition).sqrMagnitude < .0001f)
+                    return instance.transform;
+            return null;
+        }
+
         private bool TryFindSign(Vector3 start, out Stop stop)
         {
             foreach (var sign in placement.PlacedInstances)

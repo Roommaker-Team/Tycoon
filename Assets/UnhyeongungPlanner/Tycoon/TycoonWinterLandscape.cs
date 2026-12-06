@@ -87,6 +87,57 @@ namespace Unhyeongung.Tycoon
         private bool treesBound, coatsBound, autumn, snowing;
         private float accumulation, leavesPerSecond;
 
+        [Serializable]
+        internal sealed class SavedState
+        {
+            public float accumulation;
+            public SavedTree[] trees;
+        }
+
+        [Serializable]
+        internal struct SavedTree
+        {
+            public Vector3 position;
+            public float retention, leafCredit;
+        }
+
+        internal SavedState CaptureState()
+        {
+            var saved = new List<SavedTree>();
+            if (autumn)
+                foreach (var tree in trees)
+                    if (tree.Renderer != null) saved.Add(new SavedTree { position = tree.Renderer.transform.position,
+                        retention = tree.Remaining, leafCredit = tree.LeafCredit });
+            return new SavedState { accumulation = accumulation, trees = saved.ToArray() };
+        }
+
+        internal static bool IsValidSave(SavedState saved)
+        {
+            if (saved == null || saved.trees == null || saved.trees.Length > 10000 ||
+                !(saved.accumulation >= 0f && saved.accumulation <= 1f)) return false;
+            foreach (var tree in saved.trees)
+                if (!TycoonSaveFile.Finite(tree.position) || !(tree.retention >= 0f && tree.retention <= 1f) ||
+                    !(tree.leafCredit >= 0f && tree.leafCredit <= 1f)) return false;
+            return true;
+        }
+
+        internal void RestoreState(SavedState saved)
+        {
+            accumulation = saved.accumulation;
+            if (powder != null) powder.SetFloat(Amount, accumulation);
+            SyncCoats();
+            if (!autumn) return;
+            // Scene traversal order can change between Editor and Player. Match each canopy by its planted position.
+            foreach (var source in saved.trees)
+            {
+                var tree = trees.Find(candidate => candidate.Renderer != null &&
+                    (candidate.Renderer.transform.position - source.position).sqrMagnitude < .0001f);
+                if (tree == null) continue;
+                tree.SetRetention(source.retention);
+                tree.LeafCredit = source.leafCredit;
+            }
+        }
+
         public TycoonWinterLandscape(TycoonOperationConfig config, BuildingVisibility visibility,
             Transform parent, Transform camera)
         {

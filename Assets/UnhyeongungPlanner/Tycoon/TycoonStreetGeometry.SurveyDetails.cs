@@ -120,7 +120,7 @@ namespace Unhyeongung.Tycoon
         {
             var group = new GameObject("Flower wall pine grove").transform;
             group.SetParent(court, false);
-            var grove = new PineStand(this, config);
+            var grove = new PineStand(this, config, group);
             // Three infill trunks in the existing raised promenade beds, inside their granite curbs.
             GardenPine(-2.2f, 19.54f, 6.0f, 2.9f, 111);
             GardenPine(3.83f, 19.82f, 5.25f, 2.53f, 307);
@@ -136,17 +136,12 @@ namespace Unhyeongung.Tycoon
             grove.Add(new Vector3(7.86f, .04f, 44.20f), 8037, 8.80f, 3.64f);
             grove.Add(new Vector3(26.40f, .04f, 48.55f), 8038, 9.55f, 4.21f);
             grove.Add(new Vector3(20.2f, .04f, 46.6f), 7993, 7.65f, 3.16f);
-            grove.Finish(group);
+            grove.Finish();
 
             void GardenPine(float x, float z, float height, float radius, int seed)
             {
                 float soil = Mathf.Lerp(.235f, .105f, Mathf.Abs(z - 18.75f) / 1.67f);
-                var rootPoint = new Vector3(x, soil, z);
-                grove.Add(rootPoint, seed, height, radius);
-                var trunk = group.gameObject.AddComponent<CapsuleCollider>();
-                trunk.center = rootPoint + Vector3.up * .79f;
-                trunk.height = 1.66f;
-                trunk.radius = height * .043f;
+                grove.Add(new Vector3(x, soil, z), seed, height, radius);
             }
         }
 

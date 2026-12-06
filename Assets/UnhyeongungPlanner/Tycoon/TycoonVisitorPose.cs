@@ -61,6 +61,44 @@ namespace Unhyeongung.Tycoon
         public bool CanDiscard => right.IsValid;
         public Kind Activity { get; private set; }
 
+        [System.Serializable]
+        internal struct SavedPose
+        {
+            public Kind activity;
+            public Vector3 lookAt;
+            public Quaternion headRotation;
+            public float elapsed, duration;
+            // One-based index into the cleaning system's saved litterDrops. Zero means no held item.
+            public int heldLitter;
+        }
+
+        internal SavedPose CaptureState()
+        {
+            if (Activity == Kind.None) return default;
+            return new SavedPose
+            {
+                activity = Activity, lookAt = lookAt, headRotation = originalHead, elapsed = elapsed,
+                duration = duration, heldLitter = litter != null ? cleaning.LitterDropIndex(litter) + 1 : 0
+            };
+        }
+
+        internal void RestoreState(SavedPose saved, Transform bench, TycoonCleaning restoredCleaning)
+        {
+            if (saved.activity == Kind.None) return;
+            seat = bench;
+            Begin(saved.activity, saved.lookAt, saved.duration);
+            originalHead = saved.headRotation;
+            elapsed = saved.elapsed;
+            if (saved.heldLitter > 0)
+            {
+                cleaning = restoredCleaning;
+                litter = cleaning.FindLitterDrop(saved.heldLitter - 1);
+                if (litter == null || litter.Released)
+                    throw new System.InvalidOperationException("The saved visitor's unreleased litter could not be found.");
+                litter.Item.SetParent(body, true);
+            }
+        }
+
         public TycoonVisitorPose(Transform body, Animator animator, Material phoneBody, Material phoneScreen, Material cameraLens)
         {
             this.body = body;

@@ -11,9 +11,9 @@ namespace Unhyeongung.Tycoon
             var island = new GameObject("Forecourt specimen pine").transform;
             island.SetParent(court, false);
             var feet = new Vector3(14.65f, .035f, 36.2f);
-            var pine = new PineStand(this, config);
-            pine.Add(feet, 7995, 6.00f, 2.72f, island);
-            pine.Finish(island);
+            var pine = new PineStand(this, config, island);
+            pine.Add(feet, 7995, 6.00f, 2.72f, specimen: true);
+            pine.Finish();
 
             var edging = SurfaceFor(stone);
             var earth = Material(stone.shader, "Earth beneath forecourt pine", "#A3957C", config.CourtyardSand);

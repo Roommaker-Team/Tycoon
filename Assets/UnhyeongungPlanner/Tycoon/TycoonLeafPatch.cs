@@ -67,6 +67,17 @@ namespace Unhyeongung.Tycoon
         private Vector3 strokeEnd;
         private int collectedLeaves;
         private bool wasSwept;
+        private readonly int patternSeed;
+        private readonly Vector3 patternOrigin;
+
+        [System.Serializable]
+        internal sealed class SavedState
+        {
+            public Vector3 point, wallPoint, wallNormal, patternOrigin;
+            public int patternSeed, collected, sources;
+            public bool atWall, wasSwept;
+            public float coverage;
+        }
 
         public BoxCollider Target { get; }
         public Vector3 Point { get; private set; }
@@ -93,7 +104,7 @@ namespace Unhyeongung.Tycoon
         public bool CanGrow => !IsWorking && !wasSwept && Coverage < 1f;
 
         public TycoonLeafPatch(Transform parent, Vector3 point, Vector3 wallPoint, Vector3 wallNormal, Material foliage,
-            Mesh mound, Material moundMaterial, int moundThreshold, Material sackMaterial)
+            Mesh mound, Material moundMaterial, int moundThreshold, Material sackMaterial, SavedState saved = null)
         {
             Point = point;
             WallPoint = wallPoint;
@@ -116,10 +127,45 @@ namespace Unhyeongung.Tycoon
             filter.sharedMesh = cover;
             renderer = visual.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = foliage;
-            BuildCover(point);
-
-            Restore();
+            patternSeed = saved?.patternSeed ?? Random.Range(1, int.MaxValue);
+            patternOrigin = saved?.patternOrigin ?? point;
+            var previousRandom = Random.state;
+            try
+            {
+                Random.InitState(patternSeed);
+                BuildCover(patternOrigin);
+            }
+            finally { Random.state = previousRandom; }
+            if (saved != null)
+            {
+                Coverage = saved.coverage;
+                SourceCount = saved.sources;
+                AtWall = saved.atWall;
+                wasSwept = saved.wasSwept;
+                collectedLeaves = saved.collected;
+            }
+            if (AtWall)
+            {
+                root.name = "담장에 모인 낙엽";
+                UpdateWallVisual();
+            }
+            else Restore();
         }
+
+        internal SavedState CaptureState() => new SavedState
+        {
+            point = Point, wallPoint = WallPoint, wallNormal = WallNormal, patternOrigin = patternOrigin,
+            patternSeed = patternSeed, collected = collectedLeaves, sources = SourceCount,
+            atWall = AtWall, wasSwept = wasSwept, coverage = Coverage
+        };
+
+        internal static bool IsValidSave(SavedState data) => data != null &&
+            TycoonSaveFile.Finite(data.point) && TycoonSaveFile.Finite(data.wallPoint) &&
+            TycoonSaveFile.Finite(data.wallNormal) && data.wallNormal.sqrMagnitude > .9f && data.wallNormal.sqrMagnitude < 1.1f &&
+            TycoonSaveFile.Finite(data.patternOrigin) && data.sources > 0 && data.sources <= 10000 &&
+            data.coverage >= 0f && data.coverage <= 1f &&
+            (data.atWall ? data.wasSwept && data.collected > 0 && data.collected <= data.sources * LeafCapacity :
+                data.collected == 0 && data.sources == 1);
 
         public void Grow(float amount)
         {

@@ -68,15 +68,15 @@ namespace Unhyeongung.Tycoon
             LowStreetHouse(123.5f, -57.3f, 9.8f, 8.8f, 1, lightStone, slate, 1.7f);
             LowStreetHouse(136.7f, -73.3f, 14.6f, 11f, 2, masonry, slate, .98f);
             LowStreetHouse(150f, -64.6f, 9.2f, 8.1f, 2, brick, metal, 0f);
-            AddBoundaryTree(edge, new Vector3(83.8f, .04f, -60.8f), 2, 138f, .79f, .84f);
-            AddBoundaryTree(edge, new Vector3(114f, .04f, -70f), 0, 72f, .69f, .80f);
+            AddBoundaryTree(edge, new Vector3(83.8f, .04f, -60.8f), 2, 138f, .79f, .84f, solidTrunk: false);
+            AddBoundaryTree(edge, new Vector3(114f, .04f, -70f), 0, 72f, .69f, .80f, solidTrunk: false);
             // Across the east-wall corner, a raised classroom and a lower rear link
             // step down into the alley. The tree stands forward of the classroom windows.
             SchoolWing(null, 111.25f, -34.35f, 7.1f, 11f, 1, lightStone, raisedBase: 2.65f);
             Box(lightStone, 115.1f, .05f, -42.6f, 6f, 2.50f, 11f);
             Box(concrete, 115.1f, 2.55f, -42.6f, 6.36f, .24f, 11.36f, snowRoof: true);
             AddBoundaryTree(edge, new Vector3(96.5f, .04f, -28f), 1, 79f, .82f, .69f,
-                "Unhyeon school courtyard tree");
+                "Unhyeon school courtyard tree", solidTrunk: false);
             Flush(edge);
         }
 

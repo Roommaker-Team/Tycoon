@@ -5,14 +5,16 @@ using ItemKind = Unhyeongung.Tycoon.TycoonOperationConfig.ItemKind;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonOperations
+    internal sealed partial class TycoonOperations
     {
+        [System.Serializable]
         internal sealed class DailyReport
         {
             public int Day, Admitted, AdmissionRevenue, Purchases, Repairs, StaffCosts, Cash, Forecast;
         }
 
         public const int MinTicketPrice = 500, MaxTicketPrice = 6000;
+        public const float SignPlacementRadius = 2f;
         private readonly TycoonOperationConfig config;
         private readonly PlacementController placement;
         private readonly Dictionary<FurnitureDefinition, int> owned = new Dictionary<FurnitureDefinition, int>();
@@ -167,25 +169,31 @@ namespace Unhyeongung.Tycoon
         public bool IsKind(FurnitureDefinition furniture, ItemKind kind) => furniture != null &&
             items.TryGetValue(furniture, out var item) && item.Kind == kind;
 
+        public bool RequiresCourtyardSoil(FurnitureDefinition definition) => definition != null &&
+            items.TryGetValue(definition, out var item) && (item.Kind == ItemKind.Bin || item.Kind == ItemKind.Bench);
+
         public string ValidPlacementHint(FurnitureDefinition furniture)
         {
             if (!items.TryGetValue(furniture, out var item)) return null;
             return item.Kind switch
             {
-                ItemKind.Sign => "노안당 서쪽 입구에서 해설판을 읽을 수 있는 자리입니다. 클릭하여 배치하세요.",
-                ItemKind.Bench => "노안당 서쪽 그늘 쉼터에서 관람객이 쉴 수 있는 자리입니다. 클릭하여 배치하세요.",
+                ItemKind.Sign => "청록색 영역은 해설판을 놓을 수 있는 자리입니다. 클릭하여 배치하세요.",
+                ItemKind.Bench => "운현궁 안 흙바닥에 벤치를 배치하세요. 관람객이 앉을 수 있게 앞쪽을 비워 두세요.",
                 ItemKind.Bin => "클릭해 쓰레기통을 배치하세요. 표시된 원은 관람객의 이용 범위입니다.",
                 ItemKind.Exhibition => "노안당 마루에서 관람 통로를 비워 둔 자리입니다. 클릭하여 배치하세요.",
                 _ => null
             };
         }
 
-        public string PlacementError(FurnitureInstance furniture, Bounds bounds)
+        public string PlacementError(FurnitureDefinition definition, Vector3 contact, Bounds bounds)
         {
-            if (!items.TryGetValue(furniture.Definition, out var item)) return "운영 목록에 있는 물품만 놓을 수 있습니다.";
-            if (item.Kind == ItemKind.Bin)
-                return TycoonStreetGeometry.IsInsideCourtyard(bounds) ? null : "쓰레기통은 운현궁 담장 안쪽 흙바닥에 놓아 주세요.";
-            var contact = furniture.transform.TransformPoint(furniture.Definition.PivotToBase);
+            if (!items.TryGetValue(definition, out var item)) return "운영 목록에 있는 물품만 놓을 수 있습니다.";
+            if (RequiresCourtyardSoil(definition))
+            {
+                if (TycoonStreetGeometry.IsInsideCourtyard(bounds)) return null;
+                return item.Kind == ItemKind.Bench ? "벤치는 운현궁 담장 안쪽 흙바닥에 놓아 주세요."
+                    : "쓰레기통은 운현궁 담장 안쪽 흙바닥에 놓아 주세요.";
+            }
             var point = new Vector2(contact.x, contact.z);
             if (item.Kind == ItemKind.Exhibition)
             {
@@ -197,12 +205,9 @@ namespace Unhyeongung.Tycoon
             }
 
             if (contact.y > .35f || contact.y < -.15f) return "관람 시설은 평평한 바깥 마당에 놓아 주세요.";
-            var rest = new Vector2(config.RestArea.x, config.RestArea.z);
             var sign = new Vector2(config.SignArea.x, config.SignArea.z);
-            if (item.Kind == ItemKind.Sign && (point - sign).sqrMagnitude > 4f)
-                return "해설판은 노안당 서쪽 입구 가까이에 놓아 주세요.";
-            if (item.Kind == ItemKind.Bench && (point - rest).sqrMagnitude > 6.25f)
-                return "벤치는 노안당 서쪽 그늘 쉼터에 놓아 주세요.";
+            if (item.Kind == ItemKind.Sign && (point - sign).sqrMagnitude > SignPlacementRadius * SignPlacementRadius)
+                return "해설판은 노안당 서쪽 입구의 청록색 영역 안에 놓아 주세요.";
             return BlocksTour(bounds) ? "관람객 통행로를 비워 주세요." : null;
         }
 

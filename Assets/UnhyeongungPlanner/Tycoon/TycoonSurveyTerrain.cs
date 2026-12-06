@@ -369,7 +369,7 @@ namespace Unhyeongung.Tycoon
         {
             var grove = new GameObject("Irodang bank grove").transform;
             grove.SetParent(garden, false);
-            var pines = new PineStand(this, config);
+            var pines = new PineStand(this, config, grove);
             // The closest pines rise above the door. Farther along the descending wall, lower
             // crowns screen the slabs of the street buildings between the eaves and the upper garden.
             // The upper bank leaves a break between the door trees. Afternoon light reaches
@@ -383,7 +383,7 @@ namespace Unhyeongung.Tycoon
             Pine(28.70f, -12.94f, 5.82f, 4.34f, 8034);
             Pine(25.60f, -16.75f, 7.10f, 4.24f, 8041);
             Pine(22.30f, -20.88f, 7.45f, 3.69f, 8039);
-            pines.Finish(grove);
+            pines.Finish();
 
             var wood = new PlantMesh();
             var shoots = new PlantMesh();

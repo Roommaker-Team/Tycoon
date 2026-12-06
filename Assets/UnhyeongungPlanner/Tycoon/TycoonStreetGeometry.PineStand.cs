@@ -12,11 +12,13 @@ namespace Unhyeongung.Tycoon
         private sealed class PineStand
         {
             private readonly TycoonStreetGeometry owner;
+            private readonly Transform parent;
             private readonly PlantMesh wood = new(), shaded = new(), tips = new();
 
-            public PineStand(TycoonStreetGeometry owner, TycoonOperationConfig config)
+            public PineStand(TycoonStreetGeometry owner, TycoonOperationConfig config, Transform parent)
             {
                 this.owner = owner;
+                this.parent = parent;
                 if (owner.standBark != null) return;
                 var lit = owner.planting.shader;
                 var scales = BarkScales();
@@ -37,13 +39,12 @@ namespace Unhyeongung.Tycoon
                 owner.standNewNeedles.SetFloat("_Cutoff", .26f);
             }
 
-            public void Add(Vector3 feet, int seed, float height, float spread, Transform collidingTrunk = null)
+            public void Add(Vector3 feet, int seed, float height, float spread, bool specimen = false)
             {
                 var random = new Random(seed);
                 float phase = Variation(random, 0f, 6.28f);
                 Vector3 Axis(float angle) => new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 Vector3 lean = Axis(phase) * spread * Variation(random, .27f, .64f);
-                bool specimen = collidingTrunk != null;
                 float girth = specimen ? height * .76f : height;
                 float bend = specimen ? .44f : 1f;
                 var trunk = new Vector3[7];
@@ -55,10 +56,10 @@ namespace Unhyeongung.Tycoon
                         + Axis(phase + 1.61f) * (bend * spread * .21f * Mathf.Sin(t * 7.1f));
                     if (i > 0) Limb(trunk[i - 1], trunk[i], girth * (.044f - .0058f * (i - 1)),
                         girth * (.044f - .0058f * i));
-                    if (collidingTrunk != null && i > 0 && i <= 2)
+                    if (i > 0 && trunk[i - 1].y < feet.y + 2.25f)
                     {
-                        var section = new GameObject("Forecourt pine trunk").transform;
-                        section.SetParent(collidingTrunk, false);
+                        var section = new GameObject(specimen ? "Forecourt pine trunk" : "Pine trunk").transform;
+                        section.SetParent(parent, false);
                         var segment = trunk[i] - trunk[i - 1];
                         section.localPosition = (trunk[i] + trunk[i - 1]) * .5f;
                         section.localRotation = Quaternion.FromToRotation(Vector3.up, segment);
@@ -118,7 +119,7 @@ namespace Unhyeongung.Tycoon
                 wood.Limb(a - axis * (.28f * ra), b + axis * (.30f * rb), ra, rb);
             }
 
-            public void Finish(Transform parent)
+            public void Finish()
             {
                 Emit(wood, owner.standBark);
                 Emit(shaded, owner.standOldNeedles);

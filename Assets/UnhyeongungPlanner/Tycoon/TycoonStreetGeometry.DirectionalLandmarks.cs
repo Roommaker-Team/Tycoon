@@ -24,8 +24,8 @@ namespace Unhyeongung.Tycoon
             Flush(court);
             // The trees nearest the return of the flower wall are red pines in the field photographs.
             // They are built with the forecourt. Taller deciduous crowns remain behind the next wing.
-            AddBoundaryTree(court, new Vector3(57.2f, .04f, 19.5f), 0, 97f, 1.11f, .82f);
-            AddBoundaryTree(court, new Vector3(76.2f, .04f, 8.4f), 2, 220f, 1.02f, .94f);
+            AddBoundaryTree(court, new Vector3(57.2f, .04f, 19.5f), 0, 97f, 1.11f, .82f, solidTrunk: false);
+            AddBoundaryTree(court, new Vector3(76.2f, .04f, 8.4f), 2, 220f, 1.02f, .94f, solidTrunk: false);
         }
 
         private void NorthCourtWing(Material timber, float x, float z, float length, float depth, float eaves)

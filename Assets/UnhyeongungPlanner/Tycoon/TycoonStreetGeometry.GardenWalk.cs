@@ -108,13 +108,8 @@ namespace Unhyeongung.Tycoon
 
             void PlantTree(float x, float z, int variant, float yaw, float height, float spread)
             {
-                var tree = AddBoundaryTree(walk, new Vector3(x, SoilY(z), z), variant, yaw, height, spread,
+                AddBoundaryTree(walk, new Vector3(x, SoilY(z), z), variant, yaw, height, spread,
                     "Palace garden tree");
-                if (tree == null) return;
-                var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
-                trunk.center = Vector3.up * 1.8f;
-                trunk.height = 3.6f;
-                trunk.radius = .26f;
             }
 
             void Bed(float start, float end)

@@ -82,6 +82,88 @@ namespace Unhyeongung.Tycoon
         public bool IsWorking => clearing != null;
         public int PendingCount { get; private set; }
 
+        [Serializable]
+        internal sealed class SavedState
+        {
+            public bool snowing;
+            public SavedSection[] sections;
+            public int clearingIndex = -1;
+            public float workTime, pushSide;
+        }
+
+        [Serializable]
+        internal sealed class SavedSection
+        {
+            public string label;
+            public Vector3 ground;
+            public float cover, regrowth;
+        }
+
+        internal SavedState CaptureState()
+        {
+            var saved = new SavedState { snowing = IsSnowing, sections = IsSnowing ? new SavedSection[sections.Count] :
+                Array.Empty<SavedSection>(), clearingIndex = -1 };
+            if (!IsSnowing) return saved;
+            for (int i = 0; i < sections.Count; ++i)
+            {
+                var section = sections[i];
+                saved.sections[i] = new SavedSection { label = section.Target.name, ground = section.Target.transform.position,
+                    cover = section.Cover, regrowth = section.Regrowth };
+                if (section != clearing) continue;
+                saved.clearingIndex = i;
+                saved.workTime = workTime;
+                saved.pushSide = pushSide;
+            }
+            return saved;
+        }
+
+        internal static bool IsValidSave(SavedState saved)
+        {
+            if (saved == null || saved.sections == null || saved.sections.Length > 1024 ||
+                !saved.snowing && saved.sections.Length != 0 ||
+                saved.clearingIndex < -1 || saved.clearingIndex >= saved.sections.Length ||
+                !(saved.workTime >= 0f && saved.workTime < ClearSeconds) ||
+                (saved.clearingIndex >= 0 && Mathf.Abs(saved.pushSide) != 1f)) return false;
+            var names = new HashSet<string>();
+            foreach (var section in saved.sections)
+                if (section == null || string.IsNullOrEmpty(section.label) || !names.Add(section.label) ||
+                    !TycoonSaveFile.Finite(section.ground) || !(section.cover >= 0f && section.cover <= 1f) ||
+                    !(section.regrowth >= 0f && section.regrowth <= RegrowthSeconds)) return false;
+            return saved.clearingIndex < 0 || saved.sections[saved.clearingIndex].cover > 0f;
+        }
+
+        internal void RestoreState(SavedState saved)
+        {
+            Cancel();
+            IsSnowing = saved.snowing;
+            PendingCount = 0;
+            if (IsSnowing && surfaceMesh == null) CreateVisuals();
+            foreach (var section in sections) section.SetCover(0f);
+            for (int i = 0; i < saved.sections.Length; ++i)
+            {
+                var source = saved.sections[i];
+                var section = sections.Find(value => value.Target.name == source.label);
+                if (section == null)
+                {
+                    int index = Array.FindIndex(config.SnowSections, value => value.Label == source.label);
+                    if (index < 0) throw new InvalidOperationException("Unknown saved snow section " + source.label);
+                    section = new Section(parent, config.SnowSections[index], source.ground, surfaceMesh, snowMaterial);
+                    sections.Add(section);
+                }
+                section.Target.transform.position = source.ground;
+                section.SetCover(source.cover);
+                section.Regrowth = source.regrowth;
+                if (source.cover > 0f) PendingCount++;
+                if (i == saved.clearingIndex) clearing = section;
+            }
+            if (clearing == null) return;
+            workTime = saved.workTime;
+            pushSide = saved.pushSide;
+            shovel ??= CreateShovel();
+            shovel.gameObject.SetActive(true);
+            TickPlayerWork(0f, true, float.PositiveInfinity);
+        }
+
         public TycoonSnow(TycoonOperationConfig config, Transform parent, Transform camera, Func<bool> canAddTask)
         {
             this.config = config;

@@ -29,6 +29,8 @@ namespace Unhyeongung.Tycoon
         private TycoonStreet street;
         private LineRenderer binRange;
         private Material binRangeMaterial;
+        private TycoonSignPlacementZone signZone;
+        private FurnitureInstance guidedSign;
 
         private void ConfigureOperations()
         {
@@ -51,10 +53,11 @@ namespace Unhyeongung.Tycoon
             visitors = new TycoonVisitors(operationConfig, cleaning, tours, transform);
             roof = new TycoonRoof(operationConfig, visibility, transform);
             delivery = new TycoonDelivery(operationConfig, operations, transform, worldCamera.transform, planner.Font);
-            staff = new TycoonStaff(operationConfig, operations, cleaning, delivery, transform, worldCamera.transform, planner.Font);
+            staff = new TycoonStaff(operationConfig, operations, cleaning, delivery, visitors, AdmitVisitor,
+                transform, worldCamera.transform, planner.Font);
             placement.Catalogue = Array.ConvertAll(operationConfig.Catalogue, stock => stock.Furniture);
             placement.AvailableStock = operations.Available;
-            placement.RequiresExposedSoil = furniture => operations.IsKind(furniture, ItemKind.Bin);
+            placement.RequiresExposedSoil = operations.RequiresCourtyardSoil;
             placement.PlacementError = operations.PlacementError;
             placement.ValidPlacementHint = operations.ValidPlacementHint;
             // Keep all configured building stages available.
@@ -204,10 +207,9 @@ namespace Unhyeongung.Tycoon
                 visibility.SetRoofVisible(false);
                 visibility.SetWallsVisible(false);
             }
-            else
+            else if (!operations.IsKind(furniture, ItemKind.Sign))
             {
-                Vector3 focus = operations.IsKind(furniture, ItemKind.Sign) ? operationConfig.SignArea : operationConfig.RestArea;
-                orbit.SetView(focus, 7.5f, 325f, 71f);
+                orbit.SetView(operationConfig.RestArea, 7.5f, 325f, 71f);
             }
             placement.SelectFurniture(furniture);
         }
@@ -229,11 +231,12 @@ namespace Unhyeongung.Tycoon
             staff.EndShift();
         }
 
-        private void AdmitVisitor()
+        private bool AdmitVisitor()
         {
-            if (Phase != DayPhase.Open || !visitors.CanAdmit || !operations.RecordAdmission()) return;
+            if (Phase != DayPhase.Open || !visitors.CanAdmit || !operations.RecordAdmission()) return false;
             visitors.Admit();
             roof.CheckAfterAdmission(Day);
+            return true;
         }
 
         private string OperationSummary()
@@ -261,9 +264,22 @@ namespace Unhyeongung.Tycoon
                 : "  ·  정문을 바라보고 E로 개장하세요.");
         }
 
-        private void UpdateBinRange()
+        private void UpdatePlacementGuides()
         {
             var preview = placement.Preview;
+            if (IsInPlacement && preview != null && operations.IsKind(preview.Definition, ItemKind.Sign))
+            {
+                if (preview != guidedSign && !placement.IsMovingExisting)
+                    orbit.SetView(operationConfig.SignArea, 7.5f, 325f, 71f);
+                guidedSign = preview;
+                signZone ??= new TycoonSignPlacementZone(transform, placement, operationConfig.SignArea);
+                signZone.Show(preview);
+            }
+            else
+            {
+                guidedSign = null;
+                signZone?.Hide();
+            }
             bool show = IsInPlacement && preview != null && placement.HasPlacementSurface &&
                 operations.IsKind(preview.Definition, ItemKind.Bin);
             if (!show)
@@ -303,6 +319,7 @@ namespace Unhyeongung.Tycoon
             staff?.Dispose();
             delivery?.Dispose();
             if (binRangeMaterial != null) Destroy(binRangeMaterial);
+            signZone?.Dispose();
         }
     }
 }

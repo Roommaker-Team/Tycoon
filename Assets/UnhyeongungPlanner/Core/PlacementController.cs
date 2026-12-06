@@ -33,7 +33,7 @@ namespace Unhyeongung.Placement
         public event Action Changed;
         public Func<FurnitureDefinition, int> AvailableStock { get; set; }
         public Predicate<FurnitureDefinition> RequiresExposedSoil { get; set; }
-        public Func<FurnitureInstance, Bounds, string> PlacementError { get; set; }
+        public Func<FurnitureDefinition, Vector3, Bounds, string> PlacementError { get; set; }
         public Func<FurnitureDefinition, string> ValidPlacementHint { get; set; }
         public string Status { get; private set; } = "가구를 선택해 배치를 시작하세요.";
         public float Completion { get; private set; }
@@ -59,6 +59,8 @@ namespace Unhyeongung.Placement
         Vector3 originalPosition;
         Quaternion originalRotation;
         Bounds previewLocalBounds;
+        RaycastHit[] surfaceHits = new RaycastHit[16];
+        Collider[] obstacles = new Collider[16];
         bool movingExisting;
         bool soilOnly;
         bool hasSurface;
@@ -243,22 +245,10 @@ namespace Unhyeongung.Placement
         public bool MovePreviewToSurface(Ray ray)
         {
             if (Preview == null) return false;
-            var hits = Physics.RaycastAll(ray, 1000, SurfaceMask, QueryTriggerInteraction.Ignore);
-            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-            foreach (var hit in hits)
+            if (TryFindSurface(ray, out var contact))
             {
-                var surface = hit.collider.GetComponentInParent<PlacementSurface>();
-                bool eligible = surface != null && (soilOnly ? surface.IsSoil : surface.AcceptPlacement) &&
-                    Vector3.Angle(Vector3.up, hit.normal) <= MaximumSurfaceSlope &&
-                    hit.collider.GetComponentInParent<FurnitureInstance>() == null;
-                if (!eligible)
-                {
-                    // Covered soil is not exposed. A roof, stone step or another item stops this ray.
-                    if (soilOnly) break;
-                    continue;
-                }
-                Vector3 baseOffset = Vector3.Scale(SelectedDefinition.PivotToBase, Preview.transform.lossyScale);
-                Preview.transform.position = hit.point - Preview.transform.rotation * baseOffset;
+                var root = Preview.transform;
+                root.position += contact - root.TransformPoint(SelectedDefinition.PivotToBase);
                 hasSurface = true;
                 SetPreviewVisible(true);
                 ValidatePreview();
@@ -269,6 +259,46 @@ namespace Unhyeongung.Placement
             SetPreviewVisible(false);
             SetStatus(soilOnly ? "운현궁 안의 빈 흙바닥을 가리켜 주세요." : "배치 가능한 바닥을 가리켜 주세요.");
             return false;
+        }
+
+        bool TryFindSurface(Ray ray, out Vector3 contact)
+        {
+            contact = default;
+            if (soilOnly)
+            {
+                // A roof, stone step or other object in front of the soil blocks this ray.
+                if (!Physics.Raycast(ray, out var first, 1000f, SurfaceMask, QueryTriggerInteraction.Ignore) ||
+                    !AcceptsSurface(first)) return false;
+                contact = first.point;
+                return true;
+            }
+
+            int count;
+            while ((count = Physics.RaycastNonAlloc(ray, surfaceHits, 1000f, SurfaceMask, QueryTriggerInteraction.Ignore)) == surfaceHits.Length)
+                Array.Resize(ref surfaceHits, surfaceHits.Length * 2);
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = surfaceHits[i];
+                if (hit.distance >= nearest || !AcceptsSurface(hit)) continue;
+                nearest = hit.distance;
+                contact = hit.point;
+            }
+            return nearest < float.PositiveInfinity;
+        }
+
+        bool AcceptsSurface(RaycastHit hit)
+        {
+            var surface = hit.collider.GetComponentInParent<PlacementSurface>();
+            return surface != null && (soilOnly ? surface.IsSoil : surface.AcceptPlacement) &&
+                Vector3.Angle(Vector3.up, hit.normal) <= MaximumSurfaceSlope &&
+                hit.collider.GetComponentInParent<FurnitureInstance>() == null;
+        }
+
+        internal bool TrySamplePlacement(Ray ray, out Vector3 contact)
+        {
+            contact = default;
+            return Preview != null && TryFindSurface(ray, out contact) && ErrorAt(contact) == null;
         }
 
         public void Rotate(float degrees)
@@ -286,36 +316,7 @@ namespace Unhyeongung.Placement
             CanPlace = Preview != null && hasSurface;
             if (!CanPlace) return;
             Physics.SyncTransforms();
-            if (CheckCollisions)
-            {
-                var root = Preview.transform;
-                Vector3 scaled = Vector3.Scale(previewLocalBounds.extents, Abs(root.lossyScale));
-                // A small inset avoids numerical contact at a floor or an adjoining object counting as penetration.
-                Vector3 halfExtents = Vector3.Max(scaled - Vector3.one * 0.008f, Vector3.one * 0.001f);
-                var overlaps = Physics.OverlapBox(root.TransformPoint(previewLocalBounds.center), halfExtents,
-                    root.rotation, ObstacleMask, QueryTriggerInteraction.Ignore);
-                foreach (var other in overlaps)
-                {
-                    if (other.transform.IsChildOf(root)) continue;
-                    if (other.GetComponentInParent<PlacementTarget>() != null) continue;
-                    var support = other.GetComponentInParent<PlacementSurface>();
-                    if (support != null && (!soilOnly || support.IsSoil) &&
-                        other.GetComponentInParent<FurnitureInstance>() == null) continue;
-                    CanPlace = false;
-                    break;
-                }
-            }
-            string error = CanPlace ? null : "다른 물체와 겹칩니다. 위치를 조정하세요.";
-            if (error == null && !movingExisting && AvailableStock != null && AvailableStock(SelectedDefinition) <= 0)
-                error = "배치할 수 있는 재고가 없습니다.";
-            if (error == null && PlacementError != null)
-            {
-                var root = Preview.transform;
-                var extents = previewLocalBounds.extents;
-                var worldExtents = Abs(root.TransformVector(extents.x, 0, 0)) + Abs(root.TransformVector(0, extents.y, 0)) +
-                    Abs(root.TransformVector(0, 0, extents.z));
-                error = PlacementError(Preview, new Bounds(root.TransformPoint(previewLocalBounds.center), 2f * worldExtents));
-            }
+            string error = ErrorAt(Preview.transform.TransformPoint(SelectedDefinition.PivotToBase));
             CanPlace = error == null;
             if (runtimePreviewMaterial != null)
             {
@@ -324,6 +325,39 @@ namespace Unhyeongung.Placement
                 if (runtimePreviewMaterial.HasProperty("_Color")) runtimePreviewMaterial.SetColor("_Color", color);
             }
             SetStatus(error ?? ValidPlacementHint?.Invoke(SelectedDefinition) ?? "클릭하여 배치 · Q / E 회전 · Esc 취소");
+        }
+
+        string ErrorAt(Vector3 contact)
+        {
+            var root = Preview.transform;
+            var center = contact + root.TransformVector(previewLocalBounds.center - SelectedDefinition.PivotToBase);
+            if (CheckCollisions)
+            {
+                Vector3 scaled = Vector3.Scale(previewLocalBounds.extents, Abs(root.lossyScale));
+                // A small inset avoids numerical contact at a floor or an adjoining object counting as penetration.
+                Vector3 halfExtents = Vector3.Max(scaled - Vector3.one * 0.008f, Vector3.one * 0.001f);
+                int count;
+                while ((count = Physics.OverlapBoxNonAlloc(center, halfExtents, obstacles, root.rotation, ObstacleMask,
+                    QueryTriggerInteraction.Ignore)) == obstacles.Length)
+                    Array.Resize(ref obstacles, obstacles.Length * 2);
+                for (int i = 0; i < count; i++)
+                {
+                    var other = obstacles[i];
+                    if (other.transform.IsChildOf(root)) continue;
+                    if (other.GetComponentInParent<PlacementTarget>() != null) continue;
+                    var support = other.GetComponentInParent<PlacementSurface>();
+                    if (support != null && (!soilOnly || support.IsSoil) &&
+                        other.GetComponentInParent<FurnitureInstance>() == null) continue;
+                    return "다른 물체와 겹칩니다. 위치를 조정하세요.";
+                }
+            }
+            if (!movingExisting && AvailableStock != null && AvailableStock(SelectedDefinition) <= 0)
+                return "배치할 수 있는 재고가 없습니다.";
+            if (PlacementError == null) return null;
+            var extents = previewLocalBounds.extents;
+            var worldExtents = Abs(root.TransformVector(extents.x, 0, 0)) + Abs(root.TransformVector(0, extents.y, 0)) +
+                Abs(root.TransformVector(0, 0, extents.z));
+            return PlacementError(SelectedDefinition, contact, new Bounds(center, 2f * worldExtents));
         }
 
         public bool Confirm()
@@ -343,16 +377,7 @@ namespace Unhyeongung.Placement
             }
             var committed = Preview;
             RestorePreview();
-            committed.IsPreview = false;
-            committed.name = committed.Definition.DisplayName;
-            if (!PlacedInstances.Contains(committed)) PlacedInstances.Add(committed);
-            // Art-only prefabs still need a pick/collision shape after placement.
-            if (committed.GetComponentsInChildren<Collider>().Length == 0)
-            {
-                var collider = committed.gameObject.AddComponent<BoxCollider>();
-                collider.center = previewLocalBounds.center;
-                collider.size = previewLocalBounds.size;
-            }
+            RegisterPlaced(committed, previewLocalBounds);
             Preview = null;
             SelectedDefinition = null;
             movingExisting = false;
@@ -368,6 +393,25 @@ namespace Unhyeongung.Placement
                 PlayPlacementSound(SuccessSound);
             }
             return true;
+        }
+
+        internal void RestorePlaced(FurnitureDefinition definition, Vector3 position, Quaternion rotation)
+        {
+            var root = Instantiate(definition.Prefab, position, rotation, FurnitureParent);
+            var item = root.GetComponent<FurnitureInstance>() ?? root.AddComponent<FurnitureInstance>();
+            item.Definition = definition;
+            RegisterPlaced(item, CalculateLocalBounds(root.transform, definition));
+        }
+
+        private void RegisterPlaced(FurnitureInstance item, Bounds bounds)
+        {
+            item.IsPreview = false;
+            item.name = item.Definition.DisplayName;
+            if (!PlacedInstances.Contains(item)) PlacedInstances.Add(item);
+            if (item.GetComponentsInChildren<Collider>().Length != 0) return;
+            var collider = item.gameObject.AddComponent<BoxCollider>();
+            collider.center = bounds.center;
+            collider.size = bounds.size;
         }
 
         void PlayPlacementSound(AudioClip clip)

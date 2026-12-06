@@ -5,13 +5,14 @@ using Pose = Unhyeongung.Tycoon.TycoonVisitorPose.Kind;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonVisitors
+    internal sealed partial class TycoonVisitors
     {
         private enum Conduct { None, Approaching, Violating, Warned, Repeating, Returning }
 
         private sealed class Guest
         {
             public Transform Body;
+            public GameObject Model;
             public Animator Animation;
             public int Id, Ordinal, Waypoint;
             public float Pause, ConductTime, WalkSpeed;
@@ -57,6 +58,7 @@ namespace Unhyeongung.Tycoon
         public int IncidentCount => offenders.Count;
         public bool CanAdmit => waiting.Count != 0 &&
             (waiting[0].Body.position - config.QueueHead).sqrMagnitude < .06f;
+        public Transform ReadyGuest => CanAdmit ? waiting[0].Body : null;
 
         public TycoonVisitors(TycoonOperationConfig config, TycoonCleaning cleaning, TycoonVisitorTours tours, Transform parent)
         {
@@ -130,13 +132,14 @@ namespace Unhyeongung.Tycoon
                 untilArrival -= delta;
                 if (untilArrival <= 0f)
                 {
-                    var objectRoot = Object.Instantiate(NextVisitorModel(), QueueSlot(config.QueueCapacity + 1), Quaternion.identity, parent);
+                    var model = NextVisitorModel();
+                    var objectRoot = Object.Instantiate(model, QueueSlot(config.QueueCapacity + 1), Quaternion.identity, parent);
                     objectRoot.name = "관람객 " + (++spawned);
                     var animator = objectRoot.GetComponentInChildren<Animator>();
                     if (animator != null) animator.speed = Random.Range(.94f, 1.06f);
                     waiting.Add(new Guest
                     {
-                        Body = objectRoot.transform, Animation = animator,
+                        Body = objectRoot.transform, Model = model, Animation = animator,
                         Id = ++visitorId, Ordinal = spawned
                     });
                     untilArrival = config.ArrivalInterval;

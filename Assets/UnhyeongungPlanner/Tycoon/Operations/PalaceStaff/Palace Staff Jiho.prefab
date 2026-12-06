@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &7824414386993999551
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2711960937962222074, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: ffec675282f34514f80301ea7aa50120, type: 2}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_AABB.m_Center.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: -0.022152506
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: 0.9025004
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_AABB.m_Extent.x
+      value: 0.6741139
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_AABB.m_Extent.y
+      value: 0.18026462
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.9034265
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b041f83536889794189be494ea038e43, type: 2}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 41f5bef777d831f42ba369dd47d1a010, type: 2}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 41f5bef777d831f42ba369dd47d1a010, type: 2}
+    - target: {fileID: 3341171151490107919, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 623ae9ad95f089b41abd8852ad4c5928, type: 2}
+    - target: {fileID: 6084885582990730909, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
+      propertyPath: m_Name
+      value: Palace Staff Jiho
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}

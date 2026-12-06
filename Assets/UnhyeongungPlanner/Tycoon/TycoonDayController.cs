@@ -100,17 +100,28 @@ namespace Unhyeongung.Tycoon
             hud = new TycoonHud(transform, planner.Font);
             StartOperations();
             SetCursorLocked(true);
+            RestorePendingSave();
             RefreshHud();
         }
 
         private void Update()
         {
+            var keys = Keyboard.current;
+            if (paused)
+            {
+                if (keys != null && keys.escapeKey.wasPressedThisFrame) ResumeGame();
+                return;
+            }
+            if (!IsInPlacement && !operationsUI.Visible && keys != null && keys.escapeKey.wasPressedThisFrame)
+            {
+                PauseGame();
+                return;
+            }
             if (!operationsUI.ConfirmingClose)
             {
                 AdvanceClock(Time.deltaTime);
                 TickOperations(Time.deltaTime);
             }
-            var keys = Keyboard.current;
             if (HandleOperationsInput(keys))
             {
                 RefreshHud();
@@ -132,8 +143,6 @@ namespace Unhyeongung.Tycoon
             }
 
             var mouse = Mouse.current;
-            if (keys != null && keys.escapeKey.wasPressedThisFrame)
-                SetCursorLocked(false);
             if (Cursor.lockState != CursorLockMode.Locked)
             {
                 if (mouse != null && mouse.leftButton.wasPressedThisFrame) SetCursorLocked(true);
@@ -212,12 +221,13 @@ namespace Unhyeongung.Tycoon
 
         private void LateUpdate()
         {
+            if (paused) return;
             // Start the preview after the planner's Update, so the interaction key does not rotate it.
             if (IsInPlacement && furnitureToMove != null) placement.BeginMove(furnitureToMove);
             furnitureToMove = null;
             visitors.ApplyPoses();
             staff.ApplyPoses();
-            UpdateBinRange();
+            UpdatePlacementGuides();
         }
 
         private void MoveAndLook(Keyboard keys, Mouse mouse, float deltaTime)
@@ -294,6 +304,7 @@ namespace Unhyeongung.Tycoon
         private string GatePrompt() => Phase switch
         {
             DayPhase.BeforeOpening => operations.CanOpen(Day) ? "E  정문에서 개장" : operations.MissingBasicsPrompt(),
+            DayPhase.Open when staff.HasTicketClerk => $"직원 자동 발권 중 ({operations.TicketPrice:N0}원)   ·   F  직접 발권   ·   E  폐장",
             DayPhase.Open => visitors.CanAdmit ? $"F  입장 처리 ({operations.TicketPrice:N0}원)   ·   E  폐장" : "대기 손님이 도착하면 F로 입장   ·   E  폐장",
             DayPhase.Closing => "관람객이 퇴장 중입니다.",
             DayPhase.AfterClosing when delivery.IsCarrying => "인수 구역에 상자를 먼저 내려놓으세요.",
@@ -403,6 +414,7 @@ namespace Unhyeongung.Tycoon
 
         private void OnDisable()
         {
+            RestorePauseClock();
             if (player != null) SetCursorLocked(false);
         }
     }

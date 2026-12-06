@@ -57,6 +57,10 @@ MonoBehaviour:
   - {fileID: 6084885582990730909, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
   - {fileID: 288326798302112911, guid: 92754743eb367b24ca7d79f2f25fa076, type: 3}
   - {fileID: 6629525091381943779, guid: 864092a0283e99c49a9e6007fd0acc4a, type: 3}
+  StaffPrefabs:
+  - {fileID: 4099467940224911394, guid: a28e50ecfea0e4b4ba182a0d90ba5f5f, type: 3}
+  - {fileID: 7086007810459559262, guid: b0eacb7c7acccde43b419b30de0428d2, type: 3}
+  - {fileID: 9190226488912336462, guid: 7cd4aac18d2de524281b718442b82243, type: 3}
   QueueHead: {x: -7.9, y: 0.155, z: 55.47}
   TourRoute:
   - {x: -6.65, y: 0.155, z: 55.47}

@@ -79,12 +79,8 @@ namespace Unhyeongung.Tycoon
                     int variant = treeVariation.Next(broadleafCrowns.Length);
                     float height = Variation(treeVariation, .93f, 1.14f) * (median ? .70f : 1f);
                     float spread = Variation(treeVariation, .87f, 1.09f) * (median ? .81f : 1f);
-                    var tree = AddBoundaryTree(plantings, new Vector3(x, median ? .23f : .17f, z), variant,
+                    AddBoundaryTree(plantings, new Vector3(x, median ? .23f : .17f, z), variant,
                         Variation(treeVariation, 0f, 360f), height, spread, "Samil street tree");
-                    var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
-                    trunk.center = Vector3.up * 1.8f;
-                    trunk.height = 3.6f;
-                    trunk.radius = .26f;
                 }
             }
 
@@ -122,21 +118,28 @@ namespace Unhyeongung.Tycoon
         }
 
         // The street and the neighbouring gardens share the meshes and seasonal leaf materials.
-        private Transform AddBoundaryTree(Transform parent, Vector3 feet, int variant, float yaw,
-            float heightScale, float spreadScale, string treeName = "Boundary broadleaf")
+        private void AddBoundaryTree(Transform parent, Vector3 feet, int variant, float yaw,
+            float heightScale, float spreadScale, string treeName = "Boundary broadleaf", bool solidTrunk = true)
         {
-            if (broadleafCrowns[variant] == null) return null;
+            if (broadleafCrowns[variant] == null) return;
             var tree = new GameObject(treeName).transform;
             tree.SetParent(parent, false);
             tree.localPosition = feet;
             tree.localRotation = Quaternion.Euler(0f, yaw, 0f);
             tree.localScale = new Vector3(spreadScale, heightScale, spreadScale);
             AddMesh(tree, broadleafTrunks[variant], broadleafBark, true);
+            if (solidTrunk)
+            {
+                // The lower stem tapers from .34 to .225 m and leans towards the first fork.
+                var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
+                trunk.center = new Vector3(.045f, 1.8f, -.03f);
+                trunk.height = 3.6f;
+                trunk.radius = .28f;
+            }
             var crown = new GameObject(StreetCanopyName, typeof(MeshFilter), typeof(MeshRenderer));
             crown.transform.SetParent(tree, false);
             crown.GetComponent<MeshFilter>().sharedMesh = broadleafCrowns[variant];
             crown.GetComponent<MeshRenderer>().sharedMaterial = streetLeaves[variant];
-            return tree;
         }
 
         private Material LeafSpray(Shader lit, Texture2D texture, string label, string tint)

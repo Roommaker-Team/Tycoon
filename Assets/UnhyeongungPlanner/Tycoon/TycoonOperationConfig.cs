@@ -36,6 +36,7 @@ namespace Unhyeongung.Tycoon
         [Min(1)] public int QueueCapacity = 12;
         public StockItem[] Catalogue = Array.Empty<StockItem>();
         public GameObject[] VisitorPrefabs = Array.Empty<GameObject>();
+        public GameObject[] StaffPrefabs = Array.Empty<GameObject>();
         public Vector3 QueueHead = TycoonSitePlan.GateCenter + new Vector3(-1.25f, .155f, 2.85f);
         public Vector3[] TourRoute = Array.Empty<Vector3>();
         public Vector3 RestArea = new Vector3(-41.5f, 0f, -8f);

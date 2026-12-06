@@ -5,7 +5,7 @@ using Unhyeongung.Placement;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonDelivery
+    internal sealed partial class TycoonDelivery
     {
         private sealed class Order
         {
@@ -193,13 +193,18 @@ namespace Unhyeongung.Tycoon
             if (parcel == null) return false;
             label = carried == null ? $"E  {parcel.Item.Furniture.DisplayName} 상자 들기" : "운반 중인 상자를 먼저 내려놓으세요.";
             if (!use || carried != null) return true;
-            carried = parcel;
-            parcel.Parcel.enabled = false;
-            var box = parcel.Parcel.transform;
+            CarryOnPlayer(parcel);
+            return true;
+        }
+
+        private void CarryOnPlayer(Order order)
+        {
+            carried = order;
+            order.Parcel.enabled = false;
+            var box = order.Parcel.transform;
             box.SetParent(carryView, false);
             box.localPosition = new Vector3(.31f, -.34f, .68f);
             box.localRotation = Quaternion.Euler(9f, -12f, -5f);
-            return true;
         }
 
         public Vector3 StaffPickupPoint => truck.transform.position - truck.transform.forward * 4.25f;
@@ -272,18 +277,23 @@ namespace Unhyeongung.Tycoon
             {
                 if (order.ArrivalDay > day) continue;
                 order.Slot = slot++;
-                var parcel = new GameObject(order.Item.Furniture.DisplayName + " 상자");
-                order.Parcel = parcel.AddComponent<BoxCollider>();
-                order.Parcel.isTrigger = true;
-                order.Parcel.size = new Vector3(.45f, .39f, .38f);
-                TycoonFieldProps.AddPiece(parcel.transform, PrimitiveType.Cube, cardboard,
-                    Vector3.zero, order.Parcel.size);
-                TycoonFieldProps.AddPiece(parcel.transform, PrimitiveType.Cube, tape,
-                    Vector3.up * .196f, new Vector3(.08f, .006f, .381f));
-                TycoonFieldProps.AddPiece(parcel.transform, PrimitiveType.Cube, tape,
-                    Vector3.back * .191f + Vector3.up * .067f, new Vector3(.17f, .1f, .005f));
-                PlaceInBed(order);
+                CreateParcel(order);
             }
+        }
+
+        private void CreateParcel(Order order)
+        {
+            var parcel = new GameObject(order.Item.Furniture.DisplayName + " 상자");
+            order.Parcel = parcel.AddComponent<BoxCollider>();
+            order.Parcel.isTrigger = true;
+            order.Parcel.size = new Vector3(.45f, .39f, .38f);
+            TycoonFieldProps.AddPiece(parcel.transform, PrimitiveType.Cube, cardboard,
+                Vector3.zero, order.Parcel.size);
+            TycoonFieldProps.AddPiece(parcel.transform, PrimitiveType.Cube, tape,
+                Vector3.up * .196f, new Vector3(.08f, .006f, .381f));
+            TycoonFieldProps.AddPiece(parcel.transform, PrimitiveType.Cube, tape,
+                Vector3.back * .191f + Vector3.up * .067f, new Vector3(.17f, .1f, .005f));
+            PlaceInBed(order);
         }
 
         private void PlaceInBed(Order order)

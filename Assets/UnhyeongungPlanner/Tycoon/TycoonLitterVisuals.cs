@@ -5,7 +5,7 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed class TycoonLitterVisuals
     {
-        private enum Kind { Bottle, Can, Cup, Wrapper }
+        internal enum Kind { Bottle, Can, Cup, Wrapper }
 
         private readonly Material plastic, label, aluminum, red, paper, sleeve, packet;
 
@@ -20,9 +20,8 @@ namespace Unhyeongung.Tycoon
             packet = new Material(shader) { color = new Color(.90f, .51f, .095f) };
         }
 
-        public Transform Create(Transform parent, out float clearance)
+        public Transform Create(Transform parent, Kind kind, out float clearance)
         {
-            var kind = (Kind)Random.Range(0, 4);
             clearance = kind == Kind.Wrapper ? .017f : .052f;
             string name = kind switch
             {
