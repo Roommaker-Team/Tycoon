@@ -245,6 +245,7 @@ namespace Unhyeongung.Tycoon
             DayPhase.BeforeOpening => operations.CanOpen(Day) ? "E  정문에서 개장" : operations.MissingBasicsPrompt(),
             DayPhase.Open => visitors.CanAdmit ? $"F  입장 처리 ({operations.TicketPrice:N0}원)   ·   E  폐장" : "대기 손님이 도착하면 F로 입장   ·   E  폐장",
             DayPhase.Closing => "관람객이 퇴장 중입니다.",
+            DayPhase.AfterClosing when delivery.IsCarrying => "인수 구역에 상자를 먼저 내려놓으세요.",
             _ => "E  퇴근하고 다음 날 시작"
         };
 
@@ -266,7 +267,7 @@ namespace Unhyeongung.Tycoon
                     SetCursorLocked(false);
                     break;
                 case DayPhase.AfterClosing:
-                    if (operations.Report == null) return;
+                    if (operations.Report == null || delivery.IsCarrying) return;
                     ++Day;
                     operations.StartNextDay();
                     delivery.StartNextDay();

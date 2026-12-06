@@ -15,7 +15,8 @@ namespace Unhyeongung.Tycoon
         internal sealed class Employee
         {
             public Role Role;
-            public Zone Zone;
+            public Zone CleaningZone;
+            public Zone AssignedZone => Role == Role.Delivery ? Zone.Gate : CleaningZone;
             public int Completed;
             public Transform Body, Hand, Forearm, UpperArm, Tool, Grip;
             public GameObject Broom, Mop, Bag;
@@ -66,7 +67,7 @@ namespace Unhyeongung.Tycoon
         public bool Hire(Role role)
         {
             if (!CanHire || !operations.TryPayForStaff(config.StaffHiringCost)) return false;
-            team.Add(new Employee { Role = role, Zone = role == Role.Cleaning ? Zone.Courtyard : Zone.Gate });
+            team.Add(new Employee { Role = role, CleaningZone = role == Role.Cleaning ? Zone.Courtyard : Zone.Gate });
             return true;
         }
 
@@ -75,13 +76,13 @@ namespace Unhyeongung.Tycoon
             if (index >= team.Count) return;
             var employee = team[index];
             employee.Role = employee.Role == Role.Cleaning ? Role.Delivery : Role.Cleaning;
-            if (employee.Role == Role.Delivery) employee.Zone = Zone.Gate;
         }
 
         public void ChangeZone(int index)
         {
             if (index >= team.Count || team[index].Role != Role.Cleaning) return;
-            team[index].Zone = (Zone)(((int)team[index].Zone + 1) % 3);
+            var employee = team[index];
+            employee.CleaningZone = (Zone)(((int)employee.CleaningZone + 1) % 3);
         }
 
         public void StartShift()
@@ -165,7 +166,7 @@ namespace Unhyeongung.Tycoon
             {
                 ResetWork(employee);
                 if (!ReadyToSearch(employee, delta) ||
-                    !cleaning.FindStaffJob(Area(employee.Zone), employee.Body.position, claimed, out var job, out var approach)) return;
+                    !cleaning.FindStaffJob(Area(employee.CleaningZone), employee.Body.position, claimed, out var job, out var approach)) return;
                 employee.CleaningJob = job;
                 employee.Approach = approach;
                 claimed.Add(job.Target);
@@ -246,7 +247,7 @@ namespace Unhyeongung.Tycoon
         private Vector3 Home(Employee employee, int index)
         {
             if (employee.Role == Role.Delivery) return config.DeliveryHandoff + new Vector3(-.7f, 0f, .95f + .65f * index);
-            return employee.Zone switch
+            return employee.CleaningZone switch
             {
                 Zone.Gate => new Vector3(-25.25f - .65f * index, 0, 13.46f),
                 Zone.Courtyard => new Vector3(-42.15f - .65f * index, 0, -10.8f),

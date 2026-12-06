@@ -113,8 +113,8 @@ namespace Unhyeongung.Tycoon
                 var item = config.Catalogue[i];
                 var row = Rect(orders, item.Furniture.name, new Vector2(0f, 152f - i * 56f), new Vector2(670f, 49f));
                 row.gameObject.AddComponent<UnityEngine.UI.Image>().color = Surface;
-                Text(row, item.Furniture.DisplayName, -177f, 9f, 285f, 23f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
-                orderLabels[i] = Text(row, "", -155f, -12f, 329f, 20f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
+                Text(row, item.Furniture.DisplayName, -177f, 11f, 285f, 26f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
+                orderLabels[i] = Text(row, "", -155f, -13f, 329f, 22f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
                 orderButtons[i] = Button(row, $"주문 {item.Price:N0}원", 105f, 0f, 149f, () => placeOrder(item));
                 unloadPlaceButtons[i] = Button(row, "배치", 250f, 0f, 100f, () => place(item.Furniture));
             }
@@ -202,13 +202,15 @@ namespace Unhyeongung.Tycoon
         public void ShowOrders(TycoonOperations operations, TycoonDelivery delivery, int day)
         {
             ShowPanel(orders);
-            orderBalance.text = $"잔액 {operations.Cash:N0}원    ·    추가 주문 가능 {delivery.RemainingCapacity}개";
+            orderBalance.text = $"잔액 {operations.Cash:N0}원    ·    배송 여유 {delivery.RemainingCapacity}칸";
             orderArrival.text = $"새 주문은 {day + 1}일차 개장 중 도착합니다.";
             for (int i = 0; i < config.Catalogue.Length; ++i)
             {
                 var item = config.Catalogue[i];
                 int ready = operations.Available(item.Furniture);
-                orderLabels[i].text = $"미인수 {delivery.Pending(item.Furniture)}개    ·    배치 가능 {ready}개";
+                string stock = $"미인수 {delivery.Pending(item.Furniture)}개 · 배치 가능 {ready}개";
+                int shortfall = item.Price - operations.Cash;
+                orderLabels[i].text = shortfall > 0 ? $"{stock} · {shortfall:N0}원 부족" : stock;
                 orderButtons[i].interactable = delivery.CanOrder(item, day);
                 unloadPlaceButtons[i].interactable = ready > 0 && !delivery.IsCarrying;
             }
@@ -225,7 +227,7 @@ namespace Unhyeongung.Tycoon
                 staffRows[i].gameObject.SetActive(i < staff.Team.Count);
                 if (i >= staff.Team.Count) continue;
                 var employee = staff.Team[i];
-                assignments[i].text = $"직원 {i + 1}  ·  {TycoonStaff.RoleName(employee.Role)} / {TycoonStaff.ZoneName(employee.Zone)}";
+                assignments[i].text = $"직원 {i + 1}  ·  {TycoonStaff.RoleName(employee.Role)} / {TycoonStaff.ZoneName(employee.AssignedZone)}";
                 changeZoneButtons[i].interactable = employee.Role == TycoonStaff.Role.Cleaning;
             }
         }
