@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -44,6 +45,7 @@ namespace Unhyeongung.Tycoon
         private CharacterController player;
         private FurnitureInstance furnitureToMove;
         private TycoonHud hud;
+        private readonly List<TycoonCleaning.GuidanceTarget> guidanceTargets = new List<TycoonCleaning.GuidanceTarget>();
         private float yaw, pitch, verticalSpeed;
         private bool placementTargets, placementRoof, placementWalls;
         private bool skipMouseDelta;
@@ -392,13 +394,11 @@ namespace Unhyeongung.Tycoon
             hud.Show(Day, Phase, Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, locked,
                 modal, OperationSummary(), delivery.Status(Day), cleaning.MorningBriefing, interaction, cleaning.IsSnowing);
 
-            if (locked && !modal && !IsInPlacement && Phase != DayPhase.Closing &&
-                cleaning.TryGetNearestTask(player.transform.position, out var target, out var label))
-            {
-                var offset = Quaternion.Euler(0f, -yaw, 0f) * (target - player.transform.position);
-                hud.ShowTaskDirection(label, new Vector2(offset.x, offset.z));
-            }
-            else hud.ShowTaskDirection(null, Vector2.zero);
+            if (locked && !modal && !IsInPlacement && Phase != DayPhase.Closing)
+                cleaning.CollectGuidanceTargets(guidanceTargets);
+            else
+                guidanceTargets.Clear();
+            hud.ShowGuidance(guidanceTargets, player.transform.position, yaw);
         }
 
         private void OnDisable()

@@ -134,12 +134,12 @@ namespace Unhyeongung.Tycoon
             }
         }
 
-        public void ConsiderPending(ref TycoonCleaning.NearestTask nearest)
+        internal void AppendGuidanceTargets(List<TycoonCleaning.GuidanceTarget> targets)
         {
             if (PendingCount == 0) return;
             foreach (var section in sections)
                 if (section.Cover > 0f && section.Target.enabled && section.Target.gameObject.activeInHierarchy)
-                    nearest.Consider(section.Target.transform.position, "쌓인 눈");
+                    targets.Add(new TycoonCleaning.GuidanceTarget(section.Target, section.Target.transform.position, "쌓인 눈"));
         }
 
         public bool TryInteract(Collider target, bool use, out string label)

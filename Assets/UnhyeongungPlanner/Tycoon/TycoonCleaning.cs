@@ -10,29 +10,17 @@ namespace Unhyeongung.Tycoon
     {
         internal enum Job { Litter, Leaves, Dirt, Bin }
 
-        internal struct NearestTask
+        internal readonly struct GuidanceTarget
         {
-            private readonly Vector3 from;
-            private float distanceSquared;
-            public Vector3 Point { get; private set; }
-            public string Label { get; private set; }
+            public readonly Vector3 Point;
+            public readonly string Label;
+            public readonly ulong Id;
 
-            public NearestTask(Vector3 from)
+            public GuidanceTarget(Object source, Vector3 point, string label)
             {
-                this.from = from;
-                distanceSquared = float.PositiveInfinity;
-                Point = default;
-                Label = null;
-            }
-
-            public void Consider(Vector3 point, string label)
-            {
-                float dx = point.x - from.x, dz = point.z - from.z;
-                float distance = dx * dx + dz * dz;
-                if (distance >= distanceSquared) return;
-                distanceSquared = distance;
                 Point = point;
                 Label = label;
+                Id = EntityId.ToULong(source.GetEntityId());
             }
         }
 
@@ -553,31 +541,28 @@ namespace Unhyeongung.Tycoon
             return false;
         }
 
-        internal bool TryGetNearestTask(Vector3 from, out Vector3 point, out string label)
+        internal void CollectGuidanceTargets(List<GuidanceTarget> targets)
         {
-            var nearest = new NearestTask(from);
+            targets.Clear();
             foreach (var entry in jobs)
             {
                 var target = entry.Key;
                 if (target != null && target.enabled && target.gameObject.activeInHierarchy)
-                    nearest.Consider(target.transform.position, entry.Value == Job.Dirt ? "마루 흙자국" : "쓰레기");
+                    targets.Add(new GuidanceTarget(target, target.transform.position, entry.Value == Job.Dirt ? "마루 흙자국" : "쓰레기"));
             }
             foreach (var site in leafSites)
             {
                 var patch = site.Patch;
                 if (patch != null && patch.Target != null && patch.Target.enabled && patch.Target.gameObject.activeInHierarchy)
-                    nearest.Consider(patch.Target.transform.position, patch.AtWall ? "낙엽 더미" : "낙엽");
+                    targets.Add(new GuidanceTarget(patch.Target, patch.Target.transform.position, patch.AtWall ? "낙엽 더미" : "낙엽"));
             }
             foreach (var entry in binLoads)
             {
                 var bin = entry.Key;
                 if (entry.Value >= BinCapacity && bin != null && !bin.IsPreview && bin.gameObject.activeInHierarchy)
-                    nearest.Consider(bin.transform.TransformPoint(bin.Definition.PivotToBase), "가득 찬 쓰레기통");
+                    targets.Add(new GuidanceTarget(bin, bin.transform.TransformPoint(bin.Definition.PivotToBase), "가득 찬 쓰레기통"));
             }
-            snow.ConsiderPending(ref nearest);
-            point = nearest.Point;
-            label = nearest.Label;
-            return label != null;
+            snow.AppendGuidanceTargets(targets);
         }
 
         public bool FindStaffJob(Bounds assignedArea, Vector3 from, HashSet<Object> claimed,
