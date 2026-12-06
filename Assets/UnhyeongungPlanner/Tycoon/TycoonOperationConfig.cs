@@ -75,6 +75,7 @@ namespace Unhyeongung.Tycoon
         public Vector3 DeliveryHandoff = TycoonSitePlan.GateCenter + new Vector3(-21.5f, .156f, 2.65f);
         [Min(0f)] public float DeliveryDelay = 12f;
         [Min(1)] public int StaffHiringCost = 8000;
+        public bool EnableRoofDamage;
         [Min(1)] public int RoofRepairCost = 8000;
         [Range(0f, 1f)] public float LaterRoofDamageChance = .12f;
 

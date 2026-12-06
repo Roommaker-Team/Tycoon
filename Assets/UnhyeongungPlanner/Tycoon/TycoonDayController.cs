@@ -16,6 +16,7 @@ namespace Unhyeongung.Tycoon
         [SerializeField] private BoxCollider gateTarget;
         [SerializeField, Min(1f)] private float openingSeconds = 240f;
         [SerializeField, Min(0.1f)] private float walkSpeed = 3.5f;
+        [SerializeField, Min(1f)] private float sprintMultiplier = 1.75f;
         [SerializeField, Range(0.05f, 0.45f)] private float stepHeight = 0.4f;
         [SerializeField, Min(0.1f)] private float jumpHeight = 0.75f;
         [SerializeField, Min(0.01f)] private float lookSensitivity = 0.12f;
@@ -236,13 +237,14 @@ namespace Unhyeongung.Tycoon
                        - (keys.sKey.isPressed || keys.downArrowKey.isPressed ? 1 : 0);
             }
             move = Vector2.ClampMagnitude(move, 1f);
-            Vector3 walking = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y) * walkSpeed;
-            MovePlayer(walking, keys != null && keys.spaceKey.wasPressedThisFrame, deltaTime);
+            float speed = keys != null && keys.shiftKey.isPressed ? walkSpeed * sprintMultiplier : walkSpeed;
+            Vector3 horizontalVelocity = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y) * speed;
+            MovePlayer(horizontalVelocity, keys != null && keys.spaceKey.wasPressedThisFrame, deltaTime);
             if (player.transform.position.y < playerStart.y - 4f) ReturnToGate();
             ApplyFirstPersonView();
         }
 
-        private void MovePlayer(Vector3 walking, bool jumpPressed, float deltaTime)
+        private void MovePlayer(Vector3 horizontalVelocity, bool jumpPressed, float deltaTime)
         {
             float height = TycoonPalaceDoor.WalkHeightAt(player.transform.position, player.radius, StandingHeight);
             float undercroftHeight = iroPassage.WalkHeightAt(player.transform.position, player.radius, StandingHeight);
@@ -273,7 +275,7 @@ namespace Unhyeongung.Tycoon
 
             float nextSpeed = Mathf.Max(-TerminalFallSpeed, verticalSpeed - Gravity * deltaTime);
             float rise = (verticalSpeed + nextSpeed) * (0.5f * deltaTime);
-            var collisions = player.Move(walking * deltaTime + Vector3.up * rise);
+            var collisions = player.Move(horizontalVelocity * deltaTime + Vector3.up * rise);
             verticalSpeed = nextSpeed;
             if (((collisions & CollisionFlags.Above) != 0 && verticalSpeed > 0f) ||
                 ((collisions & CollisionFlags.Below) != 0 && verticalSpeed < 0f))
@@ -383,9 +385,21 @@ namespace Unhyeongung.Tycoon
             skipMouseDelta = locked;
         }
 
-        private void RefreshHud(string interaction = null) => hud.Show(Day, Phase,
-            Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, Cursor.lockState == CursorLockMode.Locked,
-            operationsUI.Visible, OperationSummary(), delivery.Status(Day), cleaning.MorningBriefing, interaction, cleaning.IsSnowing);
+        private void RefreshHud(string interaction = null)
+        {
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            bool modal = operationsUI.Visible;
+            hud.Show(Day, Phase, Mathf.CeilToInt(RemainingOpenSeconds), IsInPlacement, locked,
+                modal, OperationSummary(), delivery.Status(Day), cleaning.MorningBriefing, interaction, cleaning.IsSnowing);
+
+            if (locked && !modal && !IsInPlacement && Phase != DayPhase.Closing &&
+                cleaning.TryGetNearestTask(player.transform.position, out var target, out var label))
+            {
+                var offset = Quaternion.Euler(0f, -yaw, 0f) * (target - player.transform.position);
+                hud.ShowTaskDirection(label, new Vector2(offset.x, offset.z));
+            }
+            else hud.ShowTaskDirection(null, Vector2.zero);
+        }
 
         private void OnDisable()
         {

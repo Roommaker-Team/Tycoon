@@ -173,12 +173,15 @@ namespace Unhyeongung.Tycoon
         {
             ShowPanel(settlement);
             reportTitle.text = $"{report.Day}일차 정산";
-            repairStatus.text = roofDamaged
+            bool showDamage = config.EnableRoofDamage && roofDamaged;
+            bool showRepairCost = config.EnableRoofDamage && report.Repairs > 0;
+            repairStatus.text = showDamage
                 ? (report.Cash >= config.RoofRepairCost ? "노안당 기와 파손" : "노안당 기와 파손 · 수리비 부족")
-                : report.Repairs > 0 ? "노안당 기와 수리 완료" : string.Empty;
-            repairButton.gameObject.SetActive(roofDamaged);
-            repairButton.interactable = roofDamaged && report.Cash >= config.RoofRepairCost;
-            reportStats.text = $"입장객  {report.Admitted}명\n입장 수익  {report.AdmissionRevenue:N0}원\n구매·주문 비용  {report.Purchases:N0}원\n수리 비용  {report.Repairs:N0}원\n고용 비용  {report.StaffCosts:N0}원\n\n잔액  {report.Cash:N0}원\n다음 날 예상 방문객  {report.Forecast}명";
+                : showRepairCost ? "노안당 기와 수리 완료" : string.Empty;
+            repairButton.gameObject.SetActive(showDamage);
+            repairButton.interactable = showDamage && report.Cash >= config.RoofRepairCost;
+            string repairCostLine = showRepairCost ? $"수리 비용  {report.Repairs:N0}원\n" : string.Empty;
+            reportStats.text = $"입장객  {report.Admitted}명\n입장 수익  {report.AdmissionRevenue:N0}원\n구매·주문 비용  {report.Purchases:N0}원\n{repairCostLine}고용 비용  {report.StaffCosts:N0}원\n\n잔액  {report.Cash:N0}원\n다음 날 예상 방문객  {report.Forecast}명";
         }
 
         public void ShowOrders(TycoonOperations operations, TycoonDelivery delivery, int day)

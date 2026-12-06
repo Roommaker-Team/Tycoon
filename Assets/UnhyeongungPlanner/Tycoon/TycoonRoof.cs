@@ -41,7 +41,7 @@ namespace Unhyeongung.Tycoon
 
         public void CheckAfterAdmission(int day)
         {
-            if (lastInspectedDay == day) return;
+            if (!config.EnableRoofDamage || lastInspectedDay == day) return;
             lastInspectedDay = day;
             if (IsDamaged || (day != 1 && Random.value >= config.LaterRoofDamageChance)) return;
             IsDamaged = true;

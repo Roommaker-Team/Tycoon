@@ -14,6 +14,11 @@ namespace Unhyeongung.Tycoon
         private readonly TMP_Text reticle;
         private readonly TMP_Text prompt;
         private readonly RectTransform promptBackdrop;
+        private readonly RectTransform taskPanel;
+        private readonly TycoonDirectionArrow taskArrow;
+        private readonly TMP_Text taskDistance;
+        private string lastTaskName;
+        private int lastTaskMeters = -1;
         private int lastDay, lastSeconds = -1;
         private TycoonDayController.DayPhase lastPhase;
 
@@ -48,6 +53,47 @@ namespace Unhyeongung.Tycoon
             plate.color = new Color(.06f, .07f, .09f, .73f);
             plate.raycastTarget = false;
             backdrop.SetActive(false);
+
+            var guidance = new GameObject("Cleanup Guidance", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            taskPanel = (RectTransform)guidance.transform;
+            taskPanel.SetParent(canvasRoot.transform, false);
+            taskPanel.anchorMin = taskPanel.anchorMax = new Vector2(.5f, 0f);
+            taskPanel.anchoredPosition = new Vector2(0f, 66f);
+            taskPanel.sizeDelta = new Vector2(220f, 36f);
+            var background = guidance.GetComponent<UnityEngine.UI.Image>();
+            background.color = new Color(.06f, .10f, .09f, .84f);
+            background.raycastTarget = false;
+            var arrow = new GameObject("Direction", typeof(RectTransform), typeof(TycoonDirectionArrow));
+            taskArrow = arrow.GetComponent<TycoonDirectionArrow>();
+            taskArrow.rectTransform.SetParent(taskPanel, false);
+            taskArrow.rectTransform.sizeDelta = new Vector2(20f, 20f);
+            taskArrow.rectTransform.anchoredPosition = new Vector2(-87f, 0f);
+            taskArrow.color = new Color(.99f, .84f, .50f);
+            taskArrow.raycastTarget = false;
+            taskDistance = Label(taskPanel, "Task Distance", font, new Vector2(.5f, .5f), new Vector2(17f, 0f), 16f);
+            taskDistance.rectTransform.sizeDelta = new Vector2(176f, 34f);
+            taskDistance.alignment = TextAlignmentOptions.MidlineLeft;
+            guidance.SetActive(false);
+        }
+
+        public void ShowTaskDirection(string label, Vector2 relativePosition)
+        {
+            bool visible = label != null;
+            if (taskPanel.gameObject.activeSelf != visible) taskPanel.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            bool atFeet = relativePosition.sqrMagnitude <= .25f;
+            taskArrow.enabled = !atFeet;
+            if (!atFeet)
+            {
+                float bearing = Mathf.Atan2(relativePosition.x, relativePosition.y) * Mathf.Rad2Deg;
+                taskArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -bearing);
+            }
+            int meters = atFeet ? 0 : Mathf.CeilToInt(relativePosition.magnitude);
+            if (lastTaskName == label && lastTaskMeters == meters) return;
+            lastTaskName = label;
+            lastTaskMeters = meters;
+            taskDistance.text = atFeet ? $"{label}  ·  발밑" : $"{label}  ·  {meters} m";
         }
 
         public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string briefing, string action, bool snowy)
@@ -74,7 +120,7 @@ namespace Unhyeongung.Tycoon
             summary.text = overview;
             preparation.text = phase == TycoonDayController.DayPhase.BeforeOpening ? briefing : string.Empty;
             delivery.text = placement ? string.Empty : deliveryStatus ?? string.Empty;
-            const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
+            const string walking = "WASD 이동  ·  Shift 달리기  ·  Space 점프  ·  마우스 시점  ·  Esc 커서 놓기";
             controls.text = placement ? "Esc / Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
                 : phase == TycoonDayController.DayPhase.BeforeOpening ? walking + "  ·  B  현장 상점  ·  Tab  가구 배치"
                 : phase == TycoonDayController.DayPhase.AfterClosing ? walking + "  ·  B  오늘의 정산  ·  Tab  가구 배치"
