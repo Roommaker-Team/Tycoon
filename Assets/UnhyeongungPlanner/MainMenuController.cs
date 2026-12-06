@@ -6,42 +6,46 @@ public class MainMenuController : MonoBehaviour
 {
     [SerializeField] private GameObject controlsPanel;
 
-    // 게임 시작 시 조작 방법 창 숨기기
+    private bool isLoading;
+
     private void Start()
     {
         if (controlsPanel != null)
-        {
             controlsPanel.SetActive(false);
-        }
     }
 
-    // 게임 시작 버튼
     public void StartGame()
     {
-        SceneManager.LoadScene("UnhyeongungPlanner");
+        if (isLoading) return;
+
+        if (!Application.CanStreamedLevelBeLoaded("LoadingScene"))
+        {
+            Debug.LogError("LoadingScene scene is not in the build scene list.");
+            return;
+        }
+
+        isLoading = true;
+        CloseControls();
+
+        SceneManager.LoadScene("LoadingScene");
     }
 
-    // 조작 방법 창 열기
     public void OpenControls()
     {
-        if (controlsPanel != null)
-        {
+        if (!isLoading && controlsPanel != null)
             controlsPanel.SetActive(true);
-        }
     }
 
-    // 조작 방법 창 닫기
     public void CloseControls()
     {
         if (controlsPanel != null)
-        {
             controlsPanel.SetActive(false);
-        }
     }
 
-    // 게임 종료 버튼
     public void QuitGame()
     {
+        if (isLoading) return;
+
         Debug.Log("게임 종료");
 
 #if UNITY_EDITOR
