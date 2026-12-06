@@ -5,16 +5,17 @@ using Pose = Unhyeongung.Tycoon.TycoonVisitorPose.Kind;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonVisitors
+    internal sealed partial class TycoonVisitors
     {
         private enum Conduct { None, Approaching, Violating, Warned, Repeating, Returning }
 
         private sealed class Guest
         {
             public Transform Body;
+            public GameObject Model;
             public Animator Animation;
             public int Id, Ordinal, Waypoint;
-            public float Pause, ConductTime;
+            public float Pause, ConductTime, WalkSpeed;
             public bool Leaving, Walking, WaitingForPhoto, Discarded, ExitAfterPose;
             public List<TycoonVisitorTours.Stop> Route;
             public TycoonVisitorPose Pose;
@@ -57,6 +58,7 @@ namespace Unhyeongung.Tycoon
         public int IncidentCount => offenders.Count;
         public bool CanAdmit => waiting.Count != 0 &&
             (waiting[0].Body.position - config.QueueHead).sqrMagnitude < .06f;
+        public Transform ReadyGuest => CanAdmit ? waiting[0].Body : null;
 
         public TycoonVisitors(TycoonOperationConfig config, TycoonCleaning cleaning, TycoonVisitorTours tours, Transform parent)
         {
@@ -100,6 +102,7 @@ namespace Unhyeongung.Tycoon
             var guest = waiting[0];
             waiting.RemoveAt(0);
             guest.Route = tours.Plan(guest.Ordinal);
+            guest.WalkSpeed = TourSpeed * Random.Range(.86f, 1.12f);
             guest.Pose = new TycoonVisitorPose(guest.Body, guest.Animation, phoneBody, phoneScreen, cameraLens);
             touring.Add(guest);
         }
@@ -129,13 +132,14 @@ namespace Unhyeongung.Tycoon
                 untilArrival -= delta;
                 if (untilArrival <= 0f)
                 {
-                    var objectRoot = Object.Instantiate(NextVisitorModel(), QueueSlot(config.QueueCapacity + 1), Quaternion.identity, parent);
+                    var model = NextVisitorModel();
+                    var objectRoot = Object.Instantiate(model, QueueSlot(config.QueueCapacity + 1), Quaternion.identity, parent);
                     objectRoot.name = "관람객 " + (++spawned);
                     var animator = objectRoot.GetComponentInChildren<Animator>();
                     if (animator != null) animator.speed = Random.Range(.94f, 1.06f);
                     waiting.Add(new Guest
                     {
-                        Body = objectRoot.transform, Animation = animator,
+                        Body = objectRoot.transform, Model = model, Animation = animator,
                         Id = ++visitorId, Ordinal = spawned
                     });
                     untilArrival = config.ArrivalInterval;
@@ -162,7 +166,7 @@ namespace Unhyeongung.Tycoon
                 }
                 if (guest.Waypoint < 0)
                 {
-                    if (Move(guest, QueueSlot(config.QueueCapacity + 1), TourSpeed, delta)) Remove(touring, i);
+                    if (Move(guest, QueueSlot(config.QueueCapacity + 1), guest.WalkSpeed, delta)) Remove(touring, i);
                     continue;
                 }
                 if (guest.WaitingForPhoto) continue;
@@ -458,16 +462,16 @@ namespace Unhyeongung.Tycoon
 
         private bool MoveAlongTour(Guest guest, Vector3 target, float delta)
         {
+            bool through = guest.Route[guest.Waypoint].Activity == TourAction.Walk;
             Vector3 direction = target - guest.Body.position;
             direction.y = 0f;
-            if (direction.sqrMagnitude < .001f) return Move(guest, target, TourSpeed, delta);
+            if (direction.sqrMagnitude < .001f) return Move(guest, target, guest.WalkSpeed, delta, through);
             direction.Normalize();
             const float spacing = .57f;
-            float travel = TourSpeed * delta;
+            float travel = guest.WalkSpeed * delta;
             foreach (var other in touring)
             {
                 if (other == guest || other.Leaving != guest.Leaving || !other.Walking || other.Waypoint < 0 ||
-                    (other.Route[other.Waypoint].Point - target).sqrMagnitude > .005f ||
                     Vector3.Dot(other.Body.forward, direction) < .55f) continue;
                 var offset = other.Body.position - guest.Body.position;
                 if (Mathf.Abs(offset.y) > .35f) continue;
@@ -477,12 +481,12 @@ namespace Unhyeongung.Tycoon
                     (offset - direction * forward).sqrMagnitude > .11f) continue;
                 travel = Mathf.Max(0f, forward - spacing);
             }
-            if (travel > .001f) return Move(guest, target, TourSpeed, travel / TourSpeed);
+            if (travel > .001f) return Move(guest, target, guest.WalkSpeed, travel / guest.WalkSpeed, through);
             SetWalking(guest, false);
             return false;
         }
 
-        private static bool Move(Guest guest, Vector3 target, float speed, float delta)
+        private static bool Move(Guest guest, Vector3 target, float speed, float delta, bool through = false)
         {
             Vector3 current = guest.Body.position;
             target.y = current.y;
@@ -490,10 +494,11 @@ namespace Unhyeongung.Tycoon
             bool arrived = displacement.sqrMagnitude < .001f;
             if (!arrived) guest.Body.rotation = Quaternion.LookRotation(displacement);
             var step = arrived ? target : Vector3.MoveTowards(current, target, speed * delta);
+            if (through) arrived = (step - target).sqrMagnitude < .001f;
             if (Physics.Raycast(new Vector3(step.x, 1.15f, step.z), Vector3.down, out var ground, 1.35f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 step.y = Mathf.MoveTowards(step.y, ground.point.y, delta * 3f);
-            SetWalking(guest, !arrived);
+            SetWalking(guest, through || !arrived);
             guest.Body.position = step;
             return arrived;
         }

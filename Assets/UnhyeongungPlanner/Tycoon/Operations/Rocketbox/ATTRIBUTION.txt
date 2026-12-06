@@ -9,3 +9,7 @@ Their idle and walk clips are adapted from m_idle_breathe_01, f_idle_breathe_01,
 m_walk_neutral_01, and f_walk_neutral_01. Motion is adapted to each avatar's
 rest pose and bone hierarchy; character travel is controlled by the game.
 Textures have been resized and imported with URP materials.
+
+The PalaceStaff prefabs also use the Male_Adult_12, Female_Adult_12 and
+Male_Adult_09 avatars. Their workwear meshes and texture are adaptations
+for this game and are distributed with the same Rocketbox license.

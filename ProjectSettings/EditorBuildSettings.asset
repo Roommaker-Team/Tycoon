@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/UnhyeongungPlanner/Scenes/MainMenu.unity
     guid: 7c7199b9c61d5e148b9cf6879f3c6ee7
   - enabled: 1
+    path: Assets/UnhyeongungPlanner/Scenes/LoadingScene.unity
+    guid: ea95c4652df2d6a418b7c5e3412e309d
+  - enabled: 1
     path: Assets/UnhyeongungPlanner/Scenes/UnhyeongungPlanner.unity
     guid: d10036cb40f2daa4aa4899f6f0b6ec71
   m_configObjects:

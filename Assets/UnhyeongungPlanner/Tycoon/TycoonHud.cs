@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -5,6 +6,7 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed class TycoonHud
     {
+        private readonly Canvas canvas;
         private readonly TMP_Text status;
         private readonly TMP_Text controls;
         private readonly TMP_Text summary;
@@ -13,6 +15,7 @@ namespace Unhyeongung.Tycoon
         private readonly TMP_Text reticle;
         private readonly TMP_Text prompt;
         private readonly RectTransform promptBackdrop;
+        private readonly TycoonCleanupCompass compass;
         private int lastDay, lastSeconds = -1;
         private TycoonDayController.DayPhase lastPhase;
 
@@ -20,7 +23,7 @@ namespace Unhyeongung.Tycoon
         {
             var canvasRoot = new GameObject("Tycoon HUD", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
             canvasRoot.transform.SetParent(parent, false);
-            var canvas = canvasRoot.GetComponent<Canvas>();
+            canvas = canvasRoot.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
             var scaler = canvasRoot.GetComponent<UnityEngine.UI.CanvasScaler>();
@@ -47,10 +50,17 @@ namespace Unhyeongung.Tycoon
             plate.color = new Color(.06f, .07f, .09f, .73f);
             plate.raycastTarget = false;
             backdrop.SetActive(false);
+
+            compass = new TycoonCleanupCompass(canvasRoot.transform, font, prompt);
         }
+
+        public void ShowGuidance(List<TycoonCleaning.GuidanceTarget> targets, Vector3 feet, float yaw, Camera view)
+            => compass.Show(targets, feet, yaw, view);
 
         public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string briefing, string action, bool snowy)
         {
+            if (canvas.enabled == modal) canvas.enabled = !modal;
+            if (modal) return;
             if (day != lastDay || phase != lastPhase || seconds != lastSeconds)
             {
                 lastDay = day;
@@ -70,15 +80,15 @@ namespace Unhyeongung.Tycoon
 
             summary.text = overview;
             preparation.text = phase == TycoonDayController.DayPhase.BeforeOpening ? briefing : string.Empty;
-            delivery.text = modal || placement ? string.Empty : deliveryStatus ?? string.Empty;
-            const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
-            controls.text = modal ? string.Empty : placement ? "Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
+            delivery.text = placement ? string.Empty : deliveryStatus ?? string.Empty;
+            const string walking = "WASD 이동  ·  Shift 달리기  ·  Space 점프  ·  마우스 시점  ·  Esc 일시 정지";
+            controls.text = placement ? "Esc / Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
                 : phase == TycoonDayController.DayPhase.BeforeOpening ? walking + "  ·  B  현장 상점  ·  Tab  가구 배치"
                 : phase == TycoonDayController.DayPhase.AfterClosing ? walking + "  ·  B  오늘의 정산  ·  Tab  가구 배치"
                 : phase == TycoonDayController.DayPhase.Closing ? walking + "  ·  R  퇴장 생략하고 정산"
                 : walking + "  ·  정문에서 F  입장 처리";
-            reticle.enabled = !modal && !placement && locked;
-            var hint = modal || placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
+            reticle.enabled = !placement && locked;
+            var hint = placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
             bool changed = prompt.text != hint;
             if (changed) prompt.text = hint;
             bool contrast = snowy && hint.Length > 0;
@@ -87,7 +97,7 @@ namespace Unhyeongung.Tycoon
             if (promptBackdrop.gameObject.activeSelf != contrast) promptBackdrop.gameObject.SetActive(contrast);
         }
 
-        private static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, Vector2 anchor, Vector2 position, float size)
+        internal static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, Vector2 anchor, Vector2 position, float size)
         {
             var item = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI), typeof(UnityEngine.UI.Shadow));
             item.transform.SetParent(parent, false);

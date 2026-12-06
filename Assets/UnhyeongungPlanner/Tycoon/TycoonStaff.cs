@@ -7,16 +7,16 @@ using Object = UnityEngine.Object;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonStaff
+    internal sealed partial class TycoonStaff
     {
-        public enum Role { Cleaning, Delivery }
+        public enum Role { Cleaning, Delivery, Ticketing }
         public enum Zone { Gate, Courtyard, Porch }
 
         internal sealed class Employee
         {
             public Role Role;
             public Zone CleaningZone;
-            public Zone AssignedZone => Role == Role.Delivery ? Zone.Gate : CleaningZone;
+            public Zone AssignedZone => Role == Role.Cleaning ? CleaningZone : Zone.Gate;
             public int Completed;
             public Transform Body, Hand, Forearm, UpperArm, Tool, Grip;
             public GameObject Broom, Mop, Bag;
@@ -27,42 +27,56 @@ namespace Unhyeongung.Tycoon
             public Vector3 Approach;
             public TycoonCleaning.StaffJob CleaningJob;
             public Collider Parcel;
+            public Transform TicketGuest;
             public Object Target => Role == Role.Cleaning ? CleaningJob.Target : Parcel;
         }
 
-        public const int Capacity = 2;
+        public const int Capacity = 3;
         private const float WalkSpeed = 2.1f;
         private const float WorkSeconds = 1.6f;
+        private const float TicketSeconds = 2f;
         private static readonly int Walking = Animator.StringToHash("Walking");
-        private static readonly Bounds GateArea = new Bounds(new Vector3(-26.8f, .2f, 13.9f), new Vector3(12f, 1.1f, 8f));
+        // Cover the sidewalk and the autumn leaf patch inside the gatehouse, through its wall collection point.
+        private static readonly Bounds GateArea = new Bounds(TycoonSitePlan.GateCenter + new Vector3(0f, .2f, -2.65f),
+            new Vector3(12f, 1.1f, 11f));
         private static readonly Bounds CourtyardArea = new Bounds(new Vector3(-41.4f, .1f, -8.9f), new Vector3(9.6f, 1.2f, 11f));
         private static readonly Bounds PorchArea = new Bounds(new Vector3(-36.15f, 1.03f, -8.12f), new Vector3(2.45f, .66f, 3.35f));
         private readonly List<Employee> team = new List<Employee>(Capacity);
         private readonly HashSet<Object> claimed = new HashSet<Object>();
         private readonly TycoonOperationConfig config;
+        private readonly GameObject[] staffModels;
         private readonly TycoonOperations operations;
         private readonly TycoonCleaning cleaning;
         private readonly TycoonDelivery delivery;
+        private readonly TycoonVisitors visitors;
+        private readonly Func<bool> admitVisitor;
         private readonly Transform parent, camera;
         private readonly TMP_FontAsset font;
         private Material mopHandle, mopFiber, bagMaterial;
+        private int ticketClerkIndex = -1;
 
         public IReadOnlyList<Employee> Team => team;
+        public bool HasTicketClerk => ticketClerkIndex >= 0;
 
         public TycoonStaff(TycoonOperationConfig config, TycoonOperations operations, TycoonCleaning cleaning,
-            TycoonDelivery delivery, Transform parent, Transform camera, TMP_FontAsset font)
+            TycoonDelivery delivery, TycoonVisitors visitors, Func<bool> admitVisitor,
+            Transform parent, Transform camera, TMP_FontAsset font)
         {
             this.config = config;
+            staffModels = Array.FindAll(config.StaffPrefabs, model => model != null);
+            if (staffModels.Length == 0) staffModels = Array.FindAll(config.VisitorPrefabs, model => model != null);
             this.operations = operations;
             this.cleaning = cleaning;
             this.delivery = delivery;
+            this.visitors = visitors;
+            this.admitVisitor = admitVisitor;
             this.parent = parent;
             this.camera = camera;
             this.font = font;
         }
 
         public bool CanHire => team.Count < Capacity && operations.Report != null && operations.Cash >= config.StaffHiringCost &&
-            Array.Exists(config.VisitorPrefabs, prefab => prefab != null);
+            staffModels.Length > 0;
 
         public bool Hire(Role role)
         {
@@ -75,7 +89,12 @@ namespace Unhyeongung.Tycoon
         {
             if (index >= team.Count) return;
             var employee = team[index];
-            employee.Role = employee.Role == Role.Cleaning ? Role.Delivery : Role.Cleaning;
+            employee.Role = employee.Role switch
+            {
+                Role.Cleaning => Role.Delivery,
+                Role.Delivery => Role.Ticketing,
+                _ => Role.Cleaning
+            };
         }
 
         public void ChangeZone(int index)
@@ -87,6 +106,8 @@ namespace Unhyeongung.Tycoon
 
         public void StartShift()
         {
+            ticketClerkIndex = -1;
+            AssignNextTicketClerk();
             for (int i = 0; i < team.Count; ++i)
             {
                 var employee = team[i];
@@ -95,6 +116,7 @@ namespace Unhyeongung.Tycoon
                 if (employee.Body == null) MakeActor(employee, i);
                 employee.Body.position = Home(employee, i);
                 employee.Body.rotation = Quaternion.Euler(0f, 90f, 0f);
+                if (employee.Role == Role.Ticketing) Face(employee, config.QueueHead);
                 employee.Badge.text = $"직원 {i + 1} · {RoleName(employee.Role)}";
                 employee.Body.gameObject.SetActive(true);
             }
@@ -102,6 +124,7 @@ namespace Unhyeongung.Tycoon
 
         public void EndShift()
         {
+            ticketClerkIndex = -1;
             foreach (var employee in team)
             {
                 if (employee.Body == null) continue;
@@ -113,11 +136,16 @@ namespace Unhyeongung.Tycoon
 
         public void Tick(float delta)
         {
-            foreach (var employee in team)
+            for (int i = 0; i < team.Count; ++i)
             {
+                var employee = team[i];
                 if (employee.Body == null || !employee.Body.gameObject.activeSelf) continue;
-                if (employee.Role == Role.Cleaning) TickCleaning(employee, delta);
-                else TickDelivery(employee, delta);
+                switch (employee.Role)
+                {
+                    case Role.Cleaning: TickCleaning(employee, delta); break;
+                    case Role.Delivery: TickDelivery(employee, delta); break;
+                    case Role.Ticketing when i == ticketClerkIndex: TickTicketing(employee, delta); break;
+                }
             }
         }
 
@@ -134,6 +162,11 @@ namespace Unhyeongung.Tycoon
                 float sweep = Mathf.Sin(employee.TimeLeft * 8f) * .18f;
                 var goal = body.position + body.forward * (employee.Carrying ? .39f : .48f) +
                     body.right * (employee.Carrying ? .21f : sweep + .13f) + Vector3.up * (employee.Carrying ? 1.06f : .94f);
+                if (employee.Role == Role.Ticketing)
+                {
+                    float reach = Mathf.Sin(Mathf.PI * Mathf.Clamp01(employee.TimeLeft / TicketSeconds));
+                    goal = body.position + body.forward * (.25f + .3f * reach) + body.right * .2f + Vector3.up * 1.12f;
+                }
                 var elbow = Vector3.Lerp(employee.UpperArm.position, goal, .54f) - Vector3.up * .17f;
                 AimBone(employee.UpperArm, employee.Forearm.position, elbow);
                 AimBone(employee.Forearm, employee.Hand.position, goal);
@@ -143,7 +176,12 @@ namespace Unhyeongung.Tycoon
             }
         }
 
-        public static string RoleName(Role role) => role == Role.Cleaning ? "청소" : "물류";
+        public static string RoleName(Role role) => role switch
+        {
+            Role.Cleaning => "청소",
+            Role.Delivery => "물류",
+            _ => "발권"
+        };
 
         public static string ZoneName(Zone zone) => zone switch
         {
@@ -176,18 +214,23 @@ namespace Unhyeongung.Tycoon
             {
                 Face(employee, employee.CleaningJob.Point);
                 employee.TimeLeft = WorkSeconds;
-                employee.Tool.gameObject.SetActive(true);
-                bool bagsLeaves = cleaning.StaffBagsLeaves(employee.CleaningJob);
-                employee.Broom.SetActive(employee.CleaningJob.Kind == TycoonCleaning.Job.Leaves && !bagsLeaves);
-                employee.Mop.SetActive(employee.CleaningJob.Kind == TycoonCleaning.Job.Dirt);
-                employee.Bag.SetActive(bagsLeaves || employee.CleaningJob.Kind == TycoonCleaning.Job.Bin ||
-                    employee.CleaningJob.Kind == TycoonCleaning.Job.Litter);
+                ShowCleaningTool(employee);
             }
             employee.TimeLeft -= delta;
             cleaning.ShowStaffLeafWork(employee.CleaningJob, 1f - Mathf.Clamp01(employee.TimeLeft / WorkSeconds));
             if (employee.TimeLeft > 0f) return;
             if (cleaning.CompleteStaffJob(employee.CleaningJob)) employee.Completed++;
             ResetWork(employee);
+        }
+
+        private void ShowCleaningTool(Employee employee)
+        {
+            employee.Tool.gameObject.SetActive(true);
+            bool bagsLeaves = cleaning.StaffBagsLeaves(employee.CleaningJob);
+            employee.Broom.SetActive(employee.CleaningJob.Kind == TycoonCleaning.Job.Leaves && !bagsLeaves);
+            employee.Mop.SetActive(employee.CleaningJob.Kind == TycoonCleaning.Job.Dirt);
+            employee.Bag.SetActive(bagsLeaves || employee.CleaningJob.Kind == TycoonCleaning.Job.Bin ||
+                employee.CleaningJob.Kind == TycoonCleaning.Job.Litter);
         }
 
         private void TickDelivery(Employee employee, float delta)
@@ -215,6 +258,40 @@ namespace Unhyeongung.Tycoon
             if (!employee.Carrying) ResetWork(employee);
         }
 
+        private void AssignNextTicketClerk()
+        {
+            for (int offset = 1; offset <= team.Count; ++offset)
+            {
+                int index = (ticketClerkIndex + offset) % team.Count;
+                if (team[index].Role != Role.Ticketing) continue;
+                ticketClerkIndex = index;
+                return;
+            }
+            ticketClerkIndex = -1;
+        }
+
+        private void TickTicketing(Employee employee, float delta)
+        {
+            var guest = visitors.ReadyGuest;
+            if (employee.TicketGuest != guest)
+            {
+                ResetWork(employee);
+                if (guest == null) return;
+                employee.TicketGuest = guest;
+                employee.TimeLeft = TicketSeconds;
+                Face(employee, guest.position);
+            }
+            if (guest == null) return;
+            employee.TimeLeft -= delta;
+            if (employee.TimeLeft > 0f) return;
+            if (admitVisitor())
+            {
+                employee.Completed++;
+                AssignNextTicketClerk();
+            }
+            ResetWork(employee);
+        }
+
         private void ResetWork(Employee employee)
         {
             var target = employee.Target;
@@ -222,7 +299,8 @@ namespace Unhyeongung.Tycoon
             if (employee.Carrying) delivery.ReturnFromStaff(employee.Grip);
             employee.Carrying = false;
             employee.Parcel = null;
-            if (employee.TimeLeft > 0f) cleaning.CancelStaffLeafWork(employee.CleaningJob);
+            employee.TicketGuest = null;
+            if (employee.Role == Role.Cleaning && employee.TimeLeft > 0f) cleaning.CancelStaffLeafWork(employee.CleaningJob);
             employee.CleaningJob = default;
             employee.TimeLeft = 0;
             employee.Tool.gameObject.SetActive(false);
@@ -246,10 +324,12 @@ namespace Unhyeongung.Tycoon
 
         private Vector3 Home(Employee employee, int index)
         {
-            if (employee.Role == Role.Delivery) return config.DeliveryHandoff + new Vector3(-.7f, 0f, .95f + .65f * index);
+            if (employee.Role == Role.Ticketing)
+                return config.QueueHead + new Vector3((index - 1) * .75f, 0f, .9f);
+            if (employee.Role == Role.Delivery) return config.DeliveryHandoff + new Vector3(-1.15f - .65f * index, 0f, -.25f);
             return employee.CleaningZone switch
             {
-                Zone.Gate => new Vector3(-25.25f - .65f * index, 0, 13.46f),
+                Zone.Gate => TycoonSitePlan.GateCenter + new Vector3(.75f + .65f * index, 0f, -3.8f),
                 Zone.Courtyard => new Vector3(-42.15f - .65f * index, 0, -10.8f),
                 _ => new Vector3(-36.7f + .42f * index, .942f, -8.23f)
             };
@@ -291,8 +371,7 @@ namespace Unhyeongung.Tycoon
 
         private void MakeActor(Employee employee, int index)
         {
-            var prefabs = Array.FindAll(config.VisitorPrefabs, prefab => prefab != null);
-            var actor = Object.Instantiate(prefabs[(index + 2) % prefabs.Length], parent);
+            var actor = Object.Instantiate(staffModels[index % staffModels.Length], parent);
             employee.Body = actor.transform;
             actor.name = $"직원 {index + 1}";
             employee.Animator = actor.GetComponentInChildren<Animator>();

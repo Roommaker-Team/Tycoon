@@ -8,7 +8,7 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed partial class TycoonStreetGeometry
     {
-        private readonly Transform root;
+        private readonly Transform root, mappedEstate, street;
         private readonly Vector3 gate;
         private readonly TycoonFacadeReflections reflections;
         private readonly List<Object> assets = new();
@@ -16,13 +16,18 @@ namespace Unhyeongung.Tycoon
         private readonly Material glass, shadedGlass, gardenGlass;
         private readonly Material distantGlass, distantLight, distantStone, distantTrim;
         private readonly Material masonry, brick, slate, greenRoof, dustyRoof, redReflector;
-        private readonly Dictionary<Material, Surface> surfaces = new();
+        internal const string NeighbourhoodRoofName = "Neighbourhood roof surface";
+        private readonly Dictionary<(Material material, bool snowRoof), Surface> surfaces = new();
 
         public TycoonStreetGeometry(TycoonOperationConfig config, Transform parent, Vector3 gate, int cullingMask)
         {
-            this.gate = gate;
+            this.gate = TycoonSitePlan.StreetLocal(gate);
             root = new GameObject("Samil-daero and Seoul skyline").transform;
             root.SetParent(parent, true);
+            mappedEstate = Group("Mapped frontage and neighbourhood");
+            mappedEstate.localPosition = TycoonSitePlan.MapOffset;
+            street = SurveyGroup("Samil-daero map frame");
+            street.SetPositionAndRotation(TycoonSitePlan.StreetPoint(Vector3.zero), TycoonSitePlan.StreetRotation);
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             asphalt = Material(lit, "Samil-daero asphalt", "#98999B", config.StreetAsphalt);
             paving = Material(lit, "Concrete sidewalk blocks", "#958F86", config.StreetPavers);
@@ -57,6 +62,15 @@ namespace Unhyeongung.Tycoon
             BuildRoad(config);
             BuildOppositeBuildings();
             BuildUrbanBlocks();
+            BuildDirectionalLandmarks();
+            BuildSurveyTerrain(config);
+            BuildGardenWalk(config);
+            BuildSurveyBoundary();
+            var surveyWood = config.PalaceTimber;
+            BuildSurveyDetails(config, surveyWood);
+            BuildEntranceCourt(config);
+            BuildEntryBuildings(config);
+            BuildIrodangPassage(config, surveyWood);
             BuildSkyline();
             BuildNamsan(config);
             if (config.FacadeGlassShader != null && config.FacadeGlassShader.isSupported)
@@ -68,6 +82,7 @@ namespace Unhyeongung.Tycoon
 
         public void Dispose()
         {
+            RestoreSurveyBoundary();
             reflections?.Dispose();
             Object.Destroy(root.gameObject);
             foreach (var asset in assets) Object.Destroy(asset);
@@ -75,98 +90,109 @@ namespace Unhyeongung.Tycoon
 
         private void BuildRoad(TycoonOperationConfig config)
         {
-            var section = Group("Samil-daero roadway and sidewalks");
-            const float crossingZ = TycoonStreet.AngukCrossingZ;
-            const float halfCrossing = 1.9f;
-            const float intersectionStart = 81f, intersectionEnd = 94f;
+            var section = StreetGroup("Samil-daero roadway and sidewalks");
+            const float crossingZ = AngukCrossingZ, halfCrossing = 1.9f;
             var slabs = Material(asphalt.shader, "Palace sidewalk granite slabs", "#EAE9E4", config.PalaceSidewalkGranite);
+            var roadway = new Surface();
+            RoadBand(roadway, RoadSouthEnd, RoadNorthEnd, WestCurb, EastCurb, .014f, .014f);
+            AddTerrainSurface(section, "Samil-daero road surface", roadway, asphalt);
 
-            Span(section, asphalt, -70f, -50f, -94f, 108f, .017f, .5f);
-            // Join the cross street at grade; keep its surface slightly below the main lanes at the join.
-            Span(section, asphalt, -113f, -70f, intersectionStart, intersectionEnd, .017f, .5f);
-            Span(section, asphalt, -50f, -16f, intersectionStart, intersectionEnd, .017f, .5f);
-            PassageSidewalk(section, paving, -70f, -77.7f, -94f);
-            // The original palace enclosure comes close to the road south of the entrance.
-            Span(section, slabs, -50f, -46.5f, -94f, gate.z - 2.57f, .155f, .45f);
-            PassageSidewalk(section, slabs, -50f, -42f, gate.z - 2.57f);
-            Span(section, planting, -151f, -77.7f, -104f, 112f, -.012f, .5f);
-            Span(section, planting, -46.5f, 73f, -108f, -25f, -.025f, .5f);
-            Span(section, planting, -42f, 73f, 25f, 115f, -.025f, .5f);
-            Span(section, slabs, -42f, gate.x - .07f, gate.z - 2.57f, 22.65f, .034f, .25f);
+            // The two one-way carriageways end at Yulgok-ro's angled three-way junction.
+            var crossStreet = new Surface();
+            const float west = -147f, east = 22f;
+            Vector3 Junction(float x, float offset, float y) => new Vector3(x, y, YulgokZ(x) + offset);
+            crossStreet.Face(Junction(west, -8f, .017f), Junction(west, 8f, .017f),
+                Junction(east, 8f, .017f), Junction(east, -8f, .017f), 1);
+            AddTerrainSurface(section, "Yulgok-ro", crossStreet, asphalt);
+            var farWalk = new Surface();
+            farWalk.Face(Junction(west, 8f, .155f), Junction(west, 13f, .155f),
+                Junction(east, 13f, .155f), Junction(east, 8f, .155f), 1);
+            AddTerrainSurface(section, "Yulgok-ro north sidewalk", farWalk, paving);
 
-            foreach (float edge in new[] { -70f, -50f })
-            {
-                Span(section, curb, edge - .11f, edge + .11f, -94f, crossingZ - halfCrossing, .177f, .23f);
-                Span(section, curb, edge - .11f, edge + .11f, crossingZ + halfCrossing, intersectionStart, .177f, .23f);
-                Span(section, curb, edge - .11f, edge + .11f, intersectionEnd, 108f, .177f, .23f);
-            }
-            for (float x = -69.3f; x < -50.5f; x += .84f)
+            PassageSidewalk(section, paving, false);
+            PassageSidewalk(section, slabs, true);
+            RoadBand(SurfaceFor(planting), RoadSouthEnd, AngukCrossingZ, z => -151f, WestBack, -.010f, -.010f);
+            // Rigid building entrances meet the varying back of the sidewalk on a continuous stone apron.
+            var forepavement = new Surface();
+            RoadBand(forepavement, RoadSouthEnd, AngukCrossingZ, z => -99f, WestBack, .14f, .14f);
+            AddTerrainSurface(section, "Opposite frontage apron", forepavement, paving);
+            for (float x = WestCurb(crossingZ) + .65f; x < EastCurb(crossingZ) - .5f; x += .84f)
                 Line(paint, x, crossingZ, .026f, .40f, halfCrossing * 2f);
 
-            RaisedMedian(section, -91f, 6f);
-            RaisedMedian(section, 23f, 68f);
-            // The break opposite the gate is a vehicle turning pocket.
-            for (int i = 0; i < 4; i++)
-            {
-                float z = 17.5f + i * 1.24f;
-                RoadStroke(yellow, -61.22f, z, -58.8f, z + 1f, .12f);
-            }
-            RoadStroke(yellow, -61.26f, 17.5f, -61.26f, 23f, .1f);
-            RoadStroke(yellow, -58.74f, 18.5f, -58.74f, 23f, .1f);
+            PlantedIsland(section, "South planted central island", new Vector2[] {
+                new(-17.24f,-23.20f), new(-18.01f,-24.28f), new(-16.30f,-87.99f), new(-16.06f,-93.90f),
+                new(-15.05f,-94.92f), new(-13.73f,-94.75f), new(-12.86f,-93.91f), new(-14.86f,-24.48f), new(-15.56f,-23.14f)
+            });
+            PlantedIsland(section, "Gate planted central island", new Vector2[] {
+                new(-18.13f,66.87f), new(-19.47f,66.84f), new(-19.59f,64.32f), new(-17.55f,-6.33f),
+                new(-17.12f,-7.80f), new(-16.08f,-7.84f), new(-15.44f,-6.59f), new(-17.77f,64.47f)
+            });
+            // The turning gap is south of the entrance; the planted island is continuous opposite the gate.
+            for (float z = FirstIslandEnd + 1.1f; z + 1.2f < SecondIslandStart; z += 2.3f)
+                RoadStroke(yellow, TycoonSitePlan.MedianEdgeX(z, false), z,
+                    TycoonSitePlan.MedianEdgeX(z + 1.1f, true), z + 1.1f, .11f);
 
-            for (float z = -88f; z < 108f; z += 8f)
+            foreach (bool northbound in new[] { true, false })
             {
-                if (z > crossingZ - 8f && z < intersectionEnd + 3f) continue;
-                Line(paint, -65.7f, z, .026f, .105f, 3.15f);
-                Line(paint, -54.3f, z, .026f, .105f, 3.15f);
+                float CurbAt(float z) => TycoonSitePlan.CurbX(z, northbound);
+                float InnerAt(float z) => TycoonSitePlan.MedianEdgeX(z, northbound);
+                for (float z = RoadSouthEnd + 1f; z < crossingZ - 7f; z += 8f)
+                {
+                    for (int divider = 1; divider <= 2; divider++)
+                    {
+                        float fraction = divider / 3f;
+                        float x0 = Mathf.Lerp(CurbAt(z), InnerAt(z), fraction);
+                        float x1 = Mathf.Lerp(CurbAt(z + 3.15f), InnerAt(z + 3.15f), fraction);
+                        RoadStroke(paint, x0, z, x1, z + 3.15f, .105f);
+                    }
+                }
+                float inset = northbound ? -.20f : .20f;
+                RoadBand(SurfaceFor(yellow), RoadSouthEnd, crossingZ - halfCrossing,
+                    z => CurbAt(z) + inset - .055f, z => CurbAt(z) + inset + .055f, .026f, .026f);
+                float arrowZ = northbound ? 76f : 33f;
+                RoadArrow(TycoonSitePlan.LaneX(arrowZ, northbound, 1), arrowZ, northbound ? 1f : -1f);
             }
-            foreach (float edge in new[] { -69.76f, -50.24f })
-            {
-                Line(yellow, edge, (-94f + crossingZ - 2f) / 2f, .026f, .11f, crossingZ + 92f);
-                Line(yellow, edge, 101f, .026f, .11f, 14f);
-            }
-            Line(paint, -55f, crossingZ - 3.85f, .026f, 9.2f, .29f);
-            RoadArrow(-54.4f, 63f, 1f);
-            RoadArrow(-65.5f, 30f, -1f);
+            float stopZ = crossingZ - 3.85f;
+            RoadStroke(paint, TycoonSitePlan.MedianEdgeX(stopZ, true), stopZ, EastCurb(stopZ) - .25f, stopZ, .29f);
 
-            // The queue and delivery route already have their own gameplay coordinates.
-            // Keep both spaces free of prop colliders and mark the footprints at ground level.
+            // Gameplay positions are estate coordinates. Their lines follow the curb in the street frame.
             float queueLength = (config.QueueCapacity + 1) * TycoonVisitors.QueueSpacing;
-            var queue = config.QueueHead;
-            var parking = config.DeliveryParking;
-            Line(curb, queue.x - queueLength / 2f, queue.z - .44f, .042f, queueLength, .065f);
+            var queue = TycoonSitePlan.StreetLocal(config.QueueHead);
+            var parking = TycoonSitePlan.StreetLocal(config.DeliveryParking);
+            Line(curb, queue.x + .44f, queue.z - queueLength / 2f, .161f, .065f, queueLength);
             for (int i = 0; i < config.QueueCapacity; i++)
-                Line(granite, queue.x - i * TycoonVisitors.QueueSpacing, queue.z + .38f, .042f, .075f, .30f);
-            const float bayLength = 8.6f;
-            const float bayWidth = 2.78f;
+                Line(granite, queue.x - .38f, queue.z - i * TycoonVisitors.QueueSpacing, .161f, .30f, .075f);
+            const float bayLength = 8.6f, bayWidth = 2.78f;
             foreach (float side in new[] { -1f, 1f })
             {
-                Line(yellow, parking.x, parking.z + side * bayWidth / 2f, .042f, bayLength, .085f);
-                Line(yellow, parking.x + side * bayLength / 2f, parking.z, .042f, .085f, bayWidth);
+                Line(paint, parking.x + side * bayWidth / 2f, parking.z, .026f, .085f, bayLength);
+                Line(paint, parking.x, parking.z + side * bayLength / 2f, .026f, bayWidth, .085f);
             }
 
             foreach (float z in new[] { -59f, -28f, 39f, 67f, 95f })
             {
-                StreetLamp(-48.75f, z, -1f);
-                StreetLamp(-76.6f, z + 1.8f, 1f);
+                StreetLamp(EastCurb(z) + 1.25f, z, -1f);
+                StreetLamp(WestCurb(z + 1.8f) - 6.6f, z + 1.8f, 1f);
             }
             TrafficSignals(crossingZ);
             BuildAngukWayfinding(section);
             Flush(section);
             BuildStreetPlanting(config);
+            BuildSchoolFrontage(slabs);
         }
 
         private void TrafficSignals(float crossingZ)
         {
             // Korean urban intersections use horizontal, road-facing signal heads.
-            SignalArm(-49.87f, crossingZ - 3.18f, -1f);
-            SignalArm(-70.28f, crossingZ + 3.18f, 1f);
-            Box(metal, -49.35f, .17f, crossingZ + 2.18f, .12f, 2.86f, .12f);
-            Box(metal, -70.65f, .17f, crossingZ - 2.18f, .12f, 2.86f, .12f);
-            Box(darkGlass, -49.49f, 2.56f, crossingZ + 2.18f, .16f, .37f, .30f);
-            Box(darkGlass, -70.51f, 2.56f, crossingZ - 2.18f, .16f, .37f, .30f);
-            Box(yellow, -49.58f, 2.71f, crossingZ + 2.18f, .023f, .12f, .14f);
-            Box(yellow, -70.42f, 2.71f, crossingZ - 2.18f, .023f, .12f, .14f);
+            float east = EastCurb(crossingZ), west = WestCurb(crossingZ);
+            SignalArm(east + .13f, crossingZ - 3.18f, -1f);
+            SignalArm(west - .28f, crossingZ + 3.18f, 1f);
+            Box(metal, east + .65f, .17f, crossingZ + 2.18f, .12f, 2.86f, .12f);
+            Box(metal, west - .65f, .17f, crossingZ - 2.18f, .12f, 2.86f, .12f);
+            Box(darkGlass, east + .51f, 2.56f, crossingZ + 2.18f, .16f, .37f, .30f);
+            Box(darkGlass, west - .51f, 2.56f, crossingZ - 2.18f, .16f, .37f, .30f);
+            Box(yellow, east + .42f, 2.71f, crossingZ + 2.18f, .023f, .12f, .14f);
+            Box(yellow, west - .42f, 2.71f, crossingZ - 2.18f, .023f, .12f, .14f);
         }
 
         private void SignalArm(float x, float z, float direction)
@@ -200,15 +226,15 @@ namespace Unhyeongung.Tycoon
             BuildWelfareCenter();
             NearBuilding("Suun Hall-inspired office facade", -104.6f, -44f, 35f, 31f, 9, concrete, 2);
 
-            var block = Group("Street block edges");
+            var block = StreetGroup("Street block edges");
+            block.localPosition = Vector3.right * (WestCurb(gate.z) + 70f);
             Box(planting, -90f, -.65f, -310f, 690f, .36f, 925f);
             Span(block, paving, -151f, -77.7f, 19.9f, 23.6f, .125f, .21f);
-            foreach (float z in new[] { -74f, -63f, 56f, 64f, 86f })
+            foreach (float z in new[] { -74f, -63f, 56f, 64f })
             {
                 Box(granite, -84f, 0f, z, 12f, .65f, 5.1f);
                 Box(planting, -84f, .65f, z, 11.55f, .09f, 4.62f);
             }
-            Box(concrete, -113f, 0f, 108f, 37f, 12.1f, 20f);
             Box(granite, -126f, 0f, -79f, 24f, 14.2f, 20f);
             Flush(block);
         }
@@ -216,7 +242,8 @@ namespace Unhyeongung.Tycoon
         private void NearBuilding(string label, float x, float z, float depth, float width, int floors,
             Material cladding, int style, float facing = 1f)
         {
-            var block = Group(label);
+            var block = StreetGroup(label);
+            if (facing > 0f) block.localPosition = Vector3.right * (WestCurb(z) + 70f);
             const float floorHeight = 3.24f;
             float height = 4.2f + (floors - 1) * floorHeight;
             float front = x + facing * depth / 2f;
@@ -254,7 +281,7 @@ namespace Unhyeongung.Tycoon
 
         private void BuildSkyline()
         {
-            // Distances and heights scale together to keep horizontal bearings and viewing angles.
+            // Keep surveyed towers at their map distances so their bearings remain stable across the grounds.
             Tower("Centropolis A", 211f, 560f, 110f, 32f, 30f, distantGlass, 3);
             Tower("Centropolis B", 204f, 560f, 110f, 31f, 30f, distantLight, 3);
             Tower("Jongno Tower", 206f, 640f, 104f, 32f, 28f, distantLight, 1);
@@ -263,7 +290,6 @@ namespace Unhyeongung.Tycoon
             Tower("Center 1 east", 187f, 970f, 119f, 33f, 34f, distantLight, 0);
             Tower("Twintree B", 264f, 550f, 92f, 32f, 27f, distantGlass, 4);
             Tower("Twintree A", 265f, 620f, 100f, 32f, 29f, distantLight, 4);
-            Tower("Hyundai Building", 14f, 270f, 72f, 39f, 33f, distantStone, 0);
             Tower("Orakai", 171f, 330f, 64f, 24f, 23f, distantStone, 2);
             Tower("Gwanghwamun D Tower", 231f, 880f, 104f, 52f, 35f, distantGlass, 3);
             Tower("Ferrum Tower", 194f, 1020f, 99f, 27f, 24f, distantGlass, 4);
@@ -275,13 +301,15 @@ namespace Unhyeongung.Tycoon
         private void Tower(string label, float bearing, float meters, float height, float width, float depth,
             Material cladding, int shape)
         {
-            const float scale = .34f;
-            Vector3 position = gate + Bearing(bearing) * (meters * scale);
-            float x = position.x, z = position.z;
-            height *= scale;
-            width *= scale;
-            depth *= scale;
-            var tower = Group(label);
+            const float detailUnit = 1f / .34f; // Facade trim dimensions were authored on a reduced model.
+            Vector3 position = gate + Bearing(bearing) * meters;
+            const float x = 0f, z = 0f;
+            height /= detailUnit;
+            width /= detailUnit;
+            depth /= detailUnit;
+            var tower = StreetGroup(label);
+            tower.localPosition = position;
+            tower.localScale = Vector3.one * detailUnit;
             float shaft = shape == 1 ? height * .72f : height;
             float lower = shape == 4 ? shaft * .63f : shaft;
             Box(cladding, x, -1.2f, z, depth, lower + 1.2f, width);
@@ -328,16 +356,16 @@ namespace Unhyeongung.Tycoon
             var material = Material(config.NamsanShader, "Namsan terrain", "#FFFFFF");
             var mesh = TycoonNamsan.Build(config.NamsanElevation, gate);
             assets.Add(mesh);
-            var terrain = Group("Namsan DEM ridgeline");
+            var terrain = StreetGroup("Namsan DEM ridgeline");
             AddMesh(terrain, mesh, material, false);
-            var tower = Group("N Seoul Tower");
+            var tower = StreetGroup("N Seoul Tower");
             Vector3 center = TycoonNamsan.Position(gate, 177.2f, 2750f, 243f);
             float x = center.x, z = center.z;
-            Box(distantLight, x, center.y - 1.3f, z, 1.75f, 29f, 1.75f);
-            Box(distantTrim, x, center.y + 26.15f, z, 5.25f, 3.3f, 5.25f);
-            Box(distantLight, x, center.y + 29.35f, z, 4.85f, 1.18f, 4.85f);
-            Box(distantLight, x, center.y + 30.50f, z, .9f, 8.90f, .9f);
-            Box(granite, x, center.y + 39.36f, z, .53f, 3.2f, .53f);
+            Box(distantLight, x, center.y - 2f, z, 8.75f, 142f, 8.75f);
+            Box(distantTrim, x, center.y + 140f, z, 26.25f, 16.5f, 26.25f);
+            Box(distantLight, x, center.y + 156.5f, z, 24.25f, 6f, 24.25f);
+            Box(distantLight, x, center.y + 162.5f, z, 4.5f, 49f, 4.5f);
+            Box(granite, x, center.y + 211.5f, z, 2.65f, 25.2f, 2.65f);
             Flush(tower);
         }
 
@@ -347,10 +375,14 @@ namespace Unhyeongung.Tycoon
             return new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
         }
 
-        private Transform Group(string label)
+        private Transform Group(string label) => GroupUnder(root, label);
+        private Transform SurveyGroup(string label) => GroupUnder(mappedEstate, label);
+        private Transform StreetGroup(string label) => GroupUnder(street, label);
+
+        private static Transform GroupUnder(Transform parent, string label)
         {
             var group = new GameObject(label).transform;
-            group.SetParent(root, false);
+            group.SetParent(parent, false);
             return group;
         }
 
@@ -391,23 +423,24 @@ namespace Unhyeongung.Tycoon
             Box(material, x, top - .006f, z, width, .006f, length);
 
         private void Box(Material material, float x, float bottom, float z, float width, float height, float depth,
-            Transform collision = null)
+            Transform collision = null, bool snowRoof = false)
         {
             var size = new Vector3(width, height, depth);
             var center = new Vector3(x, bottom + height / 2f, z);
-            SurfaceFor(material).Box(center - size / 2f, center + size / 2f);
+            SurfaceFor(material, snowRoof).Box(center - size / 2f, center + size / 2f);
             if (collision == null) return;
             var collider = collision.gameObject.AddComponent<BoxCollider>();
             collider.center = center;
             collider.size = size;
         }
 
-        private Surface SurfaceFor(Material material)
+        private Surface SurfaceFor(Material material, bool snowRoof = false)
         {
-            if (!surfaces.TryGetValue(material, out var surface))
+            var key = (material, snowRoof);
+            if (!surfaces.TryGetValue(key, out var surface))
             {
                 surface = new Surface();
-                surfaces.Add(material, surface);
+                surfaces.Add(key, surface);
             }
             return surface;
         }
@@ -416,16 +449,16 @@ namespace Unhyeongung.Tycoon
             foreach (var entry in surfaces)
             {
                 var mesh = entry.Value.Mesh();
-                if (entry.Key.IsKeywordEnabled("_NORMALMAP")) mesh.RecalculateTangents();
+                if (entry.Key.material.IsKeywordEnabled("_NORMALMAP")) mesh.RecalculateTangents();
                 assets.Add(mesh);
-                AddMesh(parent, mesh, entry.Key, true);
+                AddMesh(parent, mesh, entry.Key.material, true, entry.Key.snowRoof ? NeighbourhoodRoofName : null);
             }
             surfaces.Clear();
         }
 
-        private static void AddMesh(Transform parent, Mesh mesh, Material material, bool shadows)
+        private static void AddMesh(Transform parent, Mesh mesh, Material material, bool shadows, string name = null)
         {
-            var child = new GameObject(material.name);
+            var child = new GameObject(name ?? material.name);
             child.transform.SetParent(parent, false);
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = child.AddComponent<MeshRenderer>();
@@ -475,6 +508,14 @@ namespace Unhyeongung.Tycoon
                 indices.Add(start);
                 indices.Add(start + 2);
                 indices.Add(start + 3);
+            }
+
+            public void FaceToward(Vector3 normal, Vector3 a, Vector3 b, Vector3 c, Vector3 d, int axis)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f)
+                    Face(d, c, b, a, axis);
+                else
+                    Face(a, b, c, d, axis);
             }
 
             public void Triangle(Vector3 a, Vector3 b, Vector3 c, int axis)

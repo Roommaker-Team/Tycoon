@@ -13,36 +13,38 @@ namespace Unhyeongung.Tycoon
         private static readonly int Retention = Shader.PropertyToID("_Retention");
         private static readonly int Cutoff = Shader.PropertyToID("_Cutoff");
         private const float DropRadius = 28f;
-        private const float RetentionPerSecond = .13f;
-        private const float FirstWinterRetention = .31f;
+        private const float AutumnRetentionPerSecond = .0013f;
+        private const float LateAutumnRetention = .16f;
+
+        private enum Cover { PalaceWall, PalaceRoof, NeighbourhoodRoof }
 
         private readonly struct Coat
         {
             public readonly MeshRenderer Source, Overlay;
-            public readonly bool Wall;
+            public readonly Cover Surface;
 
-            public Coat(MeshRenderer source, MeshRenderer overlay, bool wall)
+            public Coat(MeshRenderer source, MeshRenderer overlay, Cover surface)
             {
                 Source = source;
                 Overlay = overlay;
-                Wall = wall;
+                Surface = surface;
             }
         }
 
         private sealed class Tree
         {
             public readonly MeshRenderer Renderer;
-            public readonly Material[] Original, Winter;
+            public readonly Material[] Original, Seasonal;
             public readonly Material Leaves;
             public float Remaining = 1f;
             public float LeafCredit;
-            public bool WinterActive;
+            private bool seasonalActive;
 
             public Tree(MeshRenderer renderer, Material[] original, int leafIndex, Shader shader)
             {
                 Renderer = renderer;
                 Original = original;
-                Winter = (Material[])original.Clone();
+                Seasonal = (Material[])original.Clone();
                 var source = original[leafIndex];
                 Leaves = new Material(shader)
                 {
@@ -53,13 +55,21 @@ namespace Unhyeongung.Tycoon
                     color = source.color
                 };
                 Leaves.SetFloat(Cutoff, source.HasProperty(Cutoff) ? source.GetFloat(Cutoff) : .5f);
-                Winter[leafIndex] = Leaves;
+                Seasonal[leafIndex] = Leaves;
+            }
+
+            public void SetRetention(float remaining)
+            {
+                if (!seasonalActive) Renderer.sharedMaterials = Seasonal;
+                seasonalActive = true;
+                Remaining = remaining;
+                Leaves.SetFloat(Retention, remaining);
             }
 
             public void Restore()
             {
-                if (WinterActive && Renderer != null) Renderer.sharedMaterials = Original;
-                WinterActive = false;
+                if (seasonalActive && Renderer != null) Renderer.sharedMaterials = Original;
+                seasonalActive = false;
                 Remaining = 1f;
                 LeafCredit = 0f;
             }
@@ -74,8 +84,59 @@ namespace Unhyeongung.Tycoon
         private Material powder;
         private Mesh fallingMesh;
         private ParticleSystem falling;
-        private bool initialized, winter, snowing;
-        private float accumulation, targetRetention = 1f;
+        private bool treesBound, coatsBound, autumn, snowing;
+        private float accumulation, leavesPerSecond;
+
+        [Serializable]
+        internal sealed class SavedState
+        {
+            public float accumulation;
+            public SavedTree[] trees;
+        }
+
+        [Serializable]
+        internal struct SavedTree
+        {
+            public Vector3 position;
+            public float retention, leafCredit;
+        }
+
+        internal SavedState CaptureState()
+        {
+            var saved = new List<SavedTree>();
+            if (autumn)
+                foreach (var tree in trees)
+                    if (tree.Renderer != null) saved.Add(new SavedTree { position = tree.Renderer.transform.position,
+                        retention = tree.Remaining, leafCredit = tree.LeafCredit });
+            return new SavedState { accumulation = accumulation, trees = saved.ToArray() };
+        }
+
+        internal static bool IsValidSave(SavedState saved)
+        {
+            if (saved == null || saved.trees == null || saved.trees.Length > 10000 ||
+                !(saved.accumulation >= 0f && saved.accumulation <= 1f)) return false;
+            foreach (var tree in saved.trees)
+                if (!TycoonSaveFile.Finite(tree.position) || !(tree.retention >= 0f && tree.retention <= 1f) ||
+                    !(tree.leafCredit >= 0f && tree.leafCredit <= 1f)) return false;
+            return true;
+        }
+
+        internal void RestoreState(SavedState saved)
+        {
+            accumulation = saved.accumulation;
+            if (powder != null) powder.SetFloat(Amount, accumulation);
+            SyncCoats();
+            if (!autumn) return;
+            // Scene traversal order can change between Editor and Player. Match each canopy by its planted position.
+            foreach (var source in saved.trees)
+            {
+                var tree = trees.Find(candidate => candidate.Renderer != null &&
+                    (candidate.Renderer.transform.position - source.position).sqrMagnitude < .0001f);
+                if (tree == null) continue;
+                tree.SetRetention(source.retention);
+                tree.LeafCredit = source.leafCredit;
+            }
+        }
 
         public TycoonWinterLandscape(TycoonOperationConfig config, BuildingVisibility visibility,
             Transform parent, Transform camera)
@@ -89,15 +150,29 @@ namespace Unhyeongung.Tycoon
 
         public void StartDay(TycoonDayConditions conditions)
         {
-            winter = conditions.CurrentSeason == TycoonDayConditions.Season.Winter;
+            bool enteringAutumn = conditions.HasFallenLeaves && !autumn;
+            autumn = conditions.HasFallenLeaves;
+            bool winter = conditions.CurrentSeason == TycoonDayConditions.Season.Winter;
             snowing = winter && conditions.CurrentWeather == TycoonDayConditions.Weather.Snow;
-            if (winter && !initialized) BindScene();
-
-            targetRetention = winter ? snowing ? 0f : FirstWinterRetention : 1f;
-            if (!winter)
+            if (!treesBound && (autumn || winter)) BindScene(bindSnow: false);
+            if (!coatsBound && snowing) BindScene(bindSnow: true);
+            leavesPerSecond = conditions.CurrentWeather == TycoonDayConditions.Weather.Windy ? 1.5f : .65f;
+            if (enteringAutumn)
             {
-                foreach (var tree in trees) tree.Restore();
+                foreach (var tree in trees)
+                {
+                    tree.Restore();
+                    tree.LeafCredit = RandomBetween(0f, 1f);
+                }
+            }
+            if (!autumn)
+            {
                 if (falling != null) falling.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                foreach (var tree in trees)
+                {
+                    if (winter && tree.Renderer != null) tree.SetRetention(0f);
+                    else tree.Restore();
+                }
             }
 
             accumulation = snowing ? .46f : 0f;
@@ -108,7 +183,6 @@ namespace Unhyeongung.Tycoon
         // Notify the street probes once after the snow and foliage finish changing.
         public bool Tick(float delta)
         {
-            if (!winter) return false;
             bool changed = false, stillChanging = false;
             if (snowing && powder != null && accumulation < 1f)
             {
@@ -118,25 +192,21 @@ namespace Unhyeongung.Tycoon
                 stillChanging = accumulation < 1f;
             }
 
+            if (!autumn) return changed && !stillChanging;
             foreach (var tree in trees)
             {
-                if (tree.Renderer == null || tree.Remaining <= targetRetention) continue;
+                if (tree.Renderer == null) continue;
+                if (tree.Remaining > LateAutumnRetention)
+                {
+                    tree.SetRetention(Mathf.MoveTowards(tree.Remaining, LateAutumnRetention, delta * AutumnRetentionPerSecond));
+                    changed = true;
+                    stillChanging |= tree.Remaining > LateAutumnRetention;
+                }
                 var distance = tree.Renderer.bounds.center - camera.position;
                 distance.y = 0f;
                 bool nearby = distance.sqrMagnitude <= DropRadius * DropRadius;
-                if (!tree.WinterActive)
-                {
-                    tree.Renderer.sharedMaterials = tree.Winter;
-                    tree.WinterActive = true;
-                }
-
-                float old = tree.Remaining;
-                tree.Remaining = Mathf.MoveTowards(old, targetRetention, delta * RetentionPerSecond);
-                tree.Leaves.SetFloat(Retention, tree.Remaining);
-                changed = true;
-                stillChanging |= tree.Remaining > targetRetention;
                 if (!nearby || config.FallenLeafCover == null) continue;
-                tree.LeafCredit += (old - tree.Remaining) * 66f;
+                tree.LeafCredit += delta * leavesPerSecond;
                 int count = Mathf.FloorToInt(tree.LeafCredit);
                 tree.LeafCredit -= count;
                 if (count > 0) DropLeaves(tree.Renderer.bounds, count);
@@ -159,21 +229,30 @@ namespace Unhyeongung.Tycoon
             if (fallingMesh != null) Object.Destroy(fallingMesh);
         }
 
-        private void BindScene()
+        private void BindScene(bool bindSnow)
         {
-            initialized = true;
-            if (config.SnowCoatShader != null)
+            if (bindSnow) coatsBound = true;
+            else treesBound = true;
+            if (bindSnow && config.SnowCoatShader != null)
                 powder = new Material(config.SnowCoatShader) { name = "지붕과 담장 적설", mainTexture = config.SnowTexture };
 
             foreach (var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (renderer.gameObject.scene != parent.gameObject.scene) continue;
                 string name = renderer.gameObject.name;
-                bool wall = name.StartsWith("Tiled stone wall", StringComparison.Ordinal) ||
-                    name.StartsWith("SM_Unhyun_Damjang_", StringComparison.Ordinal);
-                bool roof = name.StartsWith("SM_Unhyun_", StringComparison.Ordinal) &&
-                    name.IndexOf("_Roof_", StringComparison.Ordinal) >= 0;
-                if (powder != null && (wall || roof)) AddCoat(renderer, wall);
+                if (bindSnow)
+                {
+                    if (powder == null) continue;
+                    bool wall = name.StartsWith("Tiled stone wall", StringComparison.Ordinal) ||
+                        name.StartsWith("SM_Unhyun_Damjang_", StringComparison.Ordinal) ||
+                        name == "Overhanging granite coping";
+                    bool roof = name.StartsWith("SM_Unhyun_", StringComparison.Ordinal) &&
+                        name.IndexOf("_Roof_", StringComparison.Ordinal) >= 0;
+                    if (wall) AddCoat(renderer, Cover.PalaceWall);
+                    else if (roof) AddCoat(renderer, Cover.PalaceRoof);
+                    else if (name == TycoonStreetGeometry.NeighbourhoodRoofName) AddCoat(renderer, Cover.NeighbourhoodRoof);
+                    continue;
+                }
 
                 if (config.WinterFoliageShader == null || (name != "AutumnBroadleaf" &&
                     name != TycoonStreetGeometry.StreetCanopyName)) continue;
@@ -189,7 +268,7 @@ namespace Unhyeongung.Tycoon
             }
         }
 
-        private void AddCoat(MeshRenderer source, bool wall)
+        private void AddCoat(MeshRenderer source, Cover surface)
         {
             var originalFilter = source.GetComponent<MeshFilter>();
             if (originalFilter == null || originalFilter.sharedMesh == null) return;
@@ -205,15 +284,19 @@ namespace Unhyeongung.Tycoon
             overlay.shadowCastingMode = ShadowCastingMode.Off;
             overlay.renderingLayerMask = source.renderingLayerMask;
             overlay.enabled = false;
-            coats.Add(new Coat(source, overlay, wall));
+            coats.Add(new Coat(source, overlay, surface));
         }
 
         private void SyncCoats()
         {
             foreach (var coat in coats)
                 if (coat.Source != null && coat.Overlay != null)
-                    coat.Overlay.enabled = snowing && coat.Source.enabled &&
-                        (coat.Wall ? visibility.WallsVisible : visibility.RoofVisible);
+                    coat.Overlay.enabled = snowing && coat.Source.enabled && (coat.Surface switch
+                    {
+                        Cover.PalaceWall => visibility.WallsVisible,
+                        Cover.PalaceRoof => visibility.RoofVisible,
+                        _ => true
+                    });
         }
 
         private void DropLeaves(Bounds canopy, int count)
@@ -241,7 +324,7 @@ namespace Unhyeongung.Tycoon
 
         private void CreateLeafEmitter()
         {
-            var root = new GameObject("겨울에 떨어지는 잎", typeof(ParticleSystem));
+            var root = new GameObject("가을에 떨어지는 잎", typeof(ParticleSystem));
             root.transform.SetParent(parent, false);
             falling = root.GetComponent<ParticleSystem>();
             falling.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

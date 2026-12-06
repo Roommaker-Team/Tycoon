@@ -39,8 +39,9 @@ namespace Unhyeongung.Tycoon
 
         private void BuildSkHub()
         {
-            var block = Group("SK Hub-inspired mixed-use facade");
+            var block = StreetGroup("SK Hub-inspired mixed-use facade");
             const float front = -81.2f, z = -7f, width = 25f;
+            block.localPosition = Vector3.right * (WestCurb(z) + 70f);
             const float floorHeight = 2.92f;
             const int floors = 11;
             float parapet = 4.22f + floors * floorHeight;
@@ -101,8 +102,9 @@ namespace Unhyeongung.Tycoon
 
         private void BuildWelfareCenter()
         {
-            var block = Group("Seoul Senior Welfare Center-inspired facade");
+            var block = StreetGroup("Seoul Senior Welfare Center-inspired facade");
             const float front = -82.3f, z = 36f, width = 29f;
+            block.localPosition = Vector3.right * (WestCurb(z) + 70f);
             const float floorHeight = 3.11f;
             const int bays = 8, upperFloors = 4;
             const float entranceZ = 42.2f;
@@ -228,7 +230,7 @@ namespace Unhyeongung.Tycoon
 
         private void BuildUrbanBlocks()
         {
-            NearBuilding("Seoul Building - north of the gate", -30.5f, 69.5f, 18.5f, 16.8f, 6, masonry, 1, -1f);
+            NearBuilding("Seoul Building - north of the gate", -34.6f, 81.45f, 18.5f, 16.8f, 6, masonry, 1, -1f);
             BuildDuksungCampus();
             BuildWesternHouse();
             BuildNakwonArcade();
@@ -239,110 +241,22 @@ namespace Unhyeongung.Tycoon
             BuildDistrict("Jonggak and Gwancheol-dong", -124f, -188f, 80f, 81f, 4, 14.7f);
             BuildDistrict("Eastern Jongno streets", 77f, -165f, 87f, 78f, 5, 13.7f);
             BuildDistrict("Euljiro shops below the skyline", -27f, -250f, 177f, 73f, 6, 15.8f);
-            BuildDistrict("Anguk west of Samil-daero", -112f, 122f, 69f, 44f, 7, 12.3f);
-            BuildDistrict("Anguk east of Samil-daero", -23f, 122f, 46f, 44f, 10, 11.8f);
-            BuildDistrict("Unni-dong and Yulgok-ro", 49f, 82f, 95f, 56f, 8, 14.5f);
+            BuildDistrict("Anguk west of Samil-daero", -112f, 160f, 69f, 44f, 7, 12.3f);
+            BuildDistrict("Anguk east of Samil-daero", -23f, 160f, 46f, 44f, 10, 11.8f);
+            BuildDistrict("Unni-dong and Yulgok-ro", 49f, 82f, 95f, 48f, 8, 14.5f, northOfEstate: true);
             BuildDistrict("West of Samil-daero", -150f, 14f, 59f, 100f, 9, 14.2f);
-        }
-
-        private void BuildDuksungCampus()
-        {
-            var campus = Group("Duksung Unhyeon campus and Kyungwoon School");
-            Span(campus, paving, -19f, 73f, -86f, -32f, .05f, .34f);
-            CampusWing(campus, 3.4f, -50f, 24.5f, 13.8f, 4, masonry);
-            CampusWing(campus, -10.5f, -57f, 12.6f, 14.6f, 3, lightStone);
-            CampusWing(campus, 64.8f, -91f, 22.5f, 15f, 3, brick);
-            CampusWing(campus, 73.2f, -62f, 22.5f, 15f, 3, masonry);
-
-            // The open campus yard keeps a layered view between the two wings.
-            Span(campus, planting, 19.6f, 35.4f, -61.5f, -37.4f, .125f, .26f);
-            Span(campus, granite, 19.15f, 19.6f, -62f, -37f, .27f, .33f);
-            Span(campus, granite, 35.4f, 35.85f, -62f, -37f, .27f, .33f);
-            Span(campus, granite, 19.6f, 35.4f, -62f, -61.55f, .27f, .33f);
-            Box(slate, 39.5f, .05f, -74f, 8.9f, 2.8f, 4.96f);
-            Roof(greenRoof, 39.5f, 2.85f, -74f, 9.36f, 5.3f, .64f);
-            for (int index = 0; index < 8; index++)
-            {
-                float x = -9.8f + index * 4.9f;
-                Box(granite, x, -.02f, -33.2f, .23f, 1.07f, .23f, campus);
-                if (index == 7 || index == 2) continue;
-                Box(metal, x + 2.43f, .45f, -33.2f, 4.65f, .083f, .055f);
-                Box(metal, x + 2.43f, .86f, -33.2f, 4.65f, .083f, .055f);
-            }
-            Flush(campus);
-        }
-
-        private void CampusWing(Transform campus, float x, float z, float width, float depth, int floors, Material walls)
-        {
-            float height = floors * 2.85f + .23f;
-            float front = z + depth / 2f;
-            Box(walls, x, -.08f, z, width, height, depth, campus);
-            Box(concrete, x, height - .10f, z, width + .23f, .39f, depth + .25f);
-            Box(metal, x + width * .29f, height, z - depth * .16f, width * .22f, .8f, depth * .51f);
-            for (int floor = 0; floor < floors; floor++)
-            {
-                float bottom = .9f + floor * 2.85f;
-                for (float bay = -width / 2f + 1.45f; bay < width / 2f - .9f; bay += 2.75f)
-                {
-                    Box(gardenGlass, x + bay, bottom, front + .04f, 1.92f, 1.32f, .10f);
-                    Box(concrete, x + bay, bottom - .09f, front + .09f, 2.05f, .12f, .16f);
-                    Box(metal, x + bay, bottom, front + .10f, .06f, 1.32f, .035f);
-                }
-            }
-            Box(granite, x, .15f, front + .65f, width * .30f, .16f, 1.54f);
-            Box(metal, x, 2.75f, front + .71f, width * .27f, .24f, 1.58f);
-        }
-
-        private void BuildWesternHouse()
-        {
-            var house = Group("Unhyeongung Western House");
-            Span(house, paving, 55f, 82f, 2f, 26f, .05f, .34f);
-            const float x = 68.5f, z = 14f, width = 13.5f, length = 18.5f, height = 7.18f;
-            float front = x - width / 2f;
-            Box(granite, x, .05f, z, width + .35f, .48f, length + .40f, house);
-            Box(lightStone, x, .52f, z, width, height - .52f, length, house);
-            Box(masonry, x, height - .20f, z, width + .43f, .36f, length + .48f);
-            Roof(slate, x, height + .14f, z, width + .48f, length + .54f, 2.56f);
-            Box(brick, x + 3.3f, height + 1.47f, z - 4.8f, .83f, 1.57f, .84f);
-            Box(brick, x + 3.3f, height + 1.47f, z + 4.8f, .83f, 1.57f, .84f);
-            Box(masonry, front - 1.15f, 3.93f, z, 2.4f, .25f, 12.5f);
-            Box(metal, front - 2.24f, 4.18f, z, .094f, .74f, 12.32f);
-            for (int bay = -3; bay <= 3; bay++)
-            {
-                float offset = bay * 2.28f;
-                Box(masonry, front - .04f, .73f, z + offset - 1.05f, .22f, 6.20f, .18f);
-                ArcadeWindow(front, 1.28f, z + offset, 1.39f, 1.49f);
-                ArcadeWindow(front, 4.38f, z + offset, 1.32f, 1.39f);
-            }
-            Flush(house);
-        }
-
-        private void ArcadeWindow(float x, float bottom, float z, float width, float height)
-        {
-            Box(gardenGlass, x - .045f, bottom, z, .11f, height, width);
-            Box(masonry, x - .126f, bottom - .10f, z, .18f, .12f, width + .29f);
-            float radius = width / 2f;
-            var center = new Vector3(x - .09f, bottom + height, z);
-            var surface = SurfaceFor(gardenGlass);
-            var trim = SurfaceFor(masonry);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * Mathf.PI / 8f, b = (i + 1) * Mathf.PI / 8f;
-                var start = new Vector3(0, Mathf.Sin(a), -Mathf.Cos(a));
-                var end = new Vector3(0, Mathf.Sin(b), -Mathf.Cos(b));
-                surface.Triangle(center, center + end * radius, center + start * radius, 0);
-                trim.Face(center + start * radius, center + end * radius,
-                    center + end * (radius + .15f), center + start * (radius + .15f), 0);
-            }
         }
 
         private void BuildNakwonArcade()
         {
-            var arcade = Group("Nakwon Arcade - raised over Samil-daero");
+            var arcade = StreetGroup("Nakwon Arcade - raised over Samil-daero");
             const float x = -42f, z = -132f;
-            Box(asphalt, -60f, -.28f, -116f, 20.0f, .26f, 44.0f);
-            Line(paint, -65f, -108f, -.014f, .13f, 37.5f);
-            Line(yellow, -60f, -108f, -.014f, .13f, 37.5f);
+            float southWest = WestCurb(RoadSouthEnd), southEast = EastCurb(RoadSouthEnd);
+            Box(asphalt, (southWest + southEast) * .5f, -.28f, -134f, southEast - southWest, .26f, 26f);
+            foreach (bool palaceSide in new[] { true, false })
+                for (int divider = 1; divider <= 2; divider++)
+                    Line(paint, Mathf.Lerp(TycoonSitePlan.CurbX(RoadSouthEnd, palaceSide),
+                        TycoonSitePlan.MedianEdgeX(RoadSouthEnd, palaceSide), divider / 3f), -134f, -.014f, .105f, 26f);
             foreach (float columnX in new[] { -72.5f, -47.5f, -34f, -21.0f, -9f })
             {
                 Box(concrete, columnX, -.16f, z + 9f, 1.34f, 4.87f, 1.42f);
@@ -360,9 +274,9 @@ namespace Unhyeongung.Tycoon
         }
 
         private void BuildDistrict(string label, float centerX, float centerZ, float width, float depth, int seed,
-            float maximumHeight)
+            float maximumHeight, bool northOfEstate = false)
         {
-            var district = Group(label);
+            var district = StreetGroup(label);
             var layout = new System.Random(seed);
             var walls = new[] { distantLight, distantStone, masonry, lightStone, concrete, granite, brick };
             var roofs = new[] { slate, greenRoof, metal, dustyRoof };
@@ -379,6 +293,9 @@ namespace Unhyeongung.Tycoon
                 float w = widthStep * Variation(layout, .55f, .85f);
                 float d = depthStep * Variation(layout, .52f, .82f);
                 float h = Variation(layout, 3.65f, maximumHeight);
+                // The palace and Kim Seung-hyeon house occupy the north end of the block.
+                if (northOfEstate && z - d * .5f < 87f)
+                    continue;
                 Material wall = walls[layout.Next(walls.Length)];
                 Material roof = roofs[layout.Next(roofs.Length)];
                 Box(wall, x, -.10f, z, w, h, d);
@@ -400,7 +317,8 @@ namespace Unhyeongung.Tycoon
             Flush(district);
         }
 
-        private void Roof(Material material, float x, float y, float z, float width, float length, float rise)
+        private void Roof(Material material, float x, float y, float z, float width, float length, float rise,
+            bool snowRoof = false)
         {
             var a = new Vector3(x - width / 2f, y, z - length / 2f);
             var b = new Vector3(x + width / 2f, y, z - length / 2f);
@@ -408,11 +326,13 @@ namespace Unhyeongung.Tycoon
             var d = new Vector3(x - width / 2f, y, z + length / 2f);
             var nearPeak = new Vector3(x, y + rise, z - length * .26f);
             var farPeak = new Vector3(x, y + rise, z + length * .26f);
-            var surface = SurfaceFor(material);
+            var surface = SurfaceFor(material, snowRoof);
             surface.Face(a, d, farPeak, nearPeak, 1);
             surface.Face(b, nearPeak, farPeak, c, 1);
             surface.Triangle(a, nearPeak, b, 1);
             surface.Triangle(d, c, farPeak, 1);
+            // The projecting eave is visible from the street. Snow only coats the slopes.
+            SurfaceFor(material).Face(a, b, c, d, 1);
         }
 
         private static float Variation(System.Random random, float min, float max) =>

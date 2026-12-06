@@ -5,7 +5,8 @@ namespace Unhyeongung.Tycoon
         public enum Season { Autumn, Winter, Spring, Summer }
         public enum Weather { Clear, Cloudy, Windy, Rain, Snow }
 
-        private const int DaysPerSeason = 3;
+        private const int DaysPerSeason = 10;
+        private const int DaysPerWeatherCycle = 3;
         public readonly Season CurrentSeason;
         public readonly Weather CurrentWeather;
 
@@ -53,7 +54,8 @@ namespace Unhyeongung.Tycoon
         {
             int index = day - 1;
             var season = (Season)(index / DaysPerSeason % 4);
-            var weather = (index % DaysPerSeason) switch
+            int dayInSeason = index % DaysPerSeason;
+            var weather = (dayInSeason % DaysPerWeatherCycle) switch
             {
                 0 => Weather.Clear,
                 1 => Weather.Cloudy,

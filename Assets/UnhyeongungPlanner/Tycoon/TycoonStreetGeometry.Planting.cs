@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,29 +11,40 @@ namespace Unhyeongung.Tycoon
         internal const string StreetCanopyName = "Street broadleaf crown";
         internal const string StreetLeafMaterialName = "Samil deciduous leaves";
         private readonly Material[] streetLeaves = new Material[3];
+        private readonly Mesh[] broadleafTrunks = new Mesh[3];
+        private readonly Mesh[] broadleafCrowns = new Mesh[3];
+        private Material broadleafBark;
 
         private void BuildStreetPlanting(TycoonOperationConfig config)
         {
             BuildWallWalk(config);
             if (config.StreetLeafSpray == null) return;
 
-            var plantings = Group("Samil planted median and sidewalk gardens");
+            var plantings = StreetGroup("Samil planted median and sidewalk gardens");
             var lit = Shader.Find("Universal Render Pipeline/Lit");
-            var bark = Material(lit, "Samil street tree bark", "#D7CFBD", config.StreetBark);
-            bark.enableInstancing = true;
+            broadleafBark = Material(lit, "Samil street tree bark", "#D7CFBD", config.StreetBark);
+            broadleafBark.enableInstancing = true;
             var hedgeLeaves = LeafSpray(lit, config.StreetLeafSpray, "Evergreen hedge shoots", "#97A982");
             var hedgeInterior = Material(lit, "Evergreen hedge interior", "#E1E8DD", config.HedgeLeaves);
             var soil = Material(lit, "Street planting soil", "#4D4936");
             var hedges = new PlantMesh();
             var hedgeBodies = new PlantMesh();
             var random = new Random(276);
-            foreach (float x in new[] { -60f, -49.12f, -70.95f })
-            {
-                bool median = x == -60f;
-                Hedge(x, -90f, 5f, median);
-                Hedge(x, 24f, 68f, median);
-                if (!median) Hedge(x, 96f, 103f, false);
-            }
+            // Follow the curb beside the gatehouse, keeping its narrow sidewalk clear.
+            float GatehouseFront(float z) => Mathf.Clamp01(Mathf.Min(z - (gate.z - 31f), gate.z + 44f - z) / 3f);
+            float EastHedge(float z) => EastCurb(z) + Mathf.Lerp(.88f, .42f, GatehouseFront(z));
+            float WestHedge(float z) => WestCurb(z) - .95f;
+            float CenterHedge(float z) => (TycoonSitePlan.MedianEdgeX(z, true) + TycoonSitePlan.MedianEdgeX(z, false)) * .5f;
+            Hedge(CenterHedge, FirstIslandStart + 1.25f, FirstIslandEnd - 1.2f, true);
+            Hedge(CenterHedge, SecondIslandStart + 1.3f, SecondIslandEnd - 1.3f, true);
+            // The staff loading bay and the public gate have separate openings in the curbside planting.
+            Hedge(EastHedge, -90f, -10.4f, false, true);
+            Hedge(EastHedge, -3.3f, gate.z - 4.5f, false, true);
+            Hedge(EastHedge, gate.z + 4.5f, 68f, false, true);
+            Hedge(EastHedge, 96f, 101f, false, true);
+            Hedge(WestHedge, -90f, 5f, false);
+            Hedge(WestHedge, 24f, 68f, false);
+            Hedge(WestHedge, 96f, 101f, false);
             Flush(plantings);
             var hedgeMesh = hedges.Create("Clipped hedge shoots");
             assets.Add(hedgeMesh);
@@ -41,64 +53,55 @@ namespace Unhyeongung.Tycoon
             assets.Add(evergreenMesh);
             AddMesh(plantings, evergreenMesh, hedgeInterior, true);
 
-            var trunks = new Mesh[3];
-            var crowns = new Mesh[3];
-            for (int i = 0; i < crowns.Length; i++)
+            for (int i = 0; i < broadleafCrowns.Length; i++)
             {
                 streetLeaves[i] = LeafSpray(lit, config.StreetLeafSpray, StreetLeafMaterialName, "#FFFFFF");
-                BuildBroadleaf(new Random(381 + i * 157), out trunks[i], out crowns[i]);
-                assets.Add(trunks[i]);
-                assets.Add(crowns[i]);
+                BuildBroadleaf(new Random(381 + i * 157), out broadleafTrunks[i], out broadleafCrowns[i]);
+                assets.Add(broadleafTrunks[i]);
+                assets.Add(broadleafCrowns[i]);
             }
             SetStreetSeason(TycoonDayConditions.Season.Autumn);
 
             // Fixed planting bays preserve the entrance view, traffic turning gap and northern crossing.
             float[][] rows =
             {
-                new[] { -82f, -70.7f, -57.9f, -44f, -30f, -17.7f, -5f, 30.3f, 41.4f, 54.1f },
-                new[] { -79.7f, -68.6f, -55.5f, -44f, -31.8f, -17.8f, -5.8f, 31.3f, 43.2f, 54.2f, 65.9f },
+                new[] { -82f, -70.7f, -57.9f, -44f, -30f, -17.7f, -2.2f, 30.3f, 41.4f, 54.1f },
+                new[] { -77.5f, -68.6f, -55.5f, -44f, -31.8f, -17.8f, 11f, 31.3f, 43.2f, 54.2f, 65.9f, 76f },
                 new[] { -77.4f, -63.9f, -53f, -41.3f, -27.8f, -15.6f, -4.3f, 36.3f, 47.2f, 59.2f }
             };
             var treeVariation = new Random(156);
             for (int row = 0; row < rows.Length; row++)
             {
                 bool median = row == 1;
-                float x = row == 0 ? -49.12f : median ? -60f : -70.95f;
                 foreach (float z in rows[row])
                 {
-                    int variant = treeVariation.Next(crowns.Length);
+                    float x = row == 0 ? EastHedge(z) : median ? CenterHedge(z) : WestHedge(z);
+                    int variant = treeVariation.Next(broadleafCrowns.Length);
                     float height = Variation(treeVariation, .93f, 1.14f) * (median ? .70f : 1f);
                     float spread = Variation(treeVariation, .87f, 1.09f) * (median ? .81f : 1f);
-                    var tree = new GameObject("Samil street tree").transform;
-                    tree.SetParent(plantings, false);
-                    tree.localPosition = new Vector3(x, median ? .23f : .17f, z);
-                    tree.localRotation = Quaternion.Euler(0f, Variation(treeVariation, 0f, 360f), 0f);
-                    tree.localScale = new Vector3(spread, height, spread);
-                    AddMesh(tree, trunks[variant], bark, true);
-                    var crown = new GameObject(StreetCanopyName, typeof(MeshFilter), typeof(MeshRenderer));
-                    crown.transform.SetParent(tree, false);
-                    crown.GetComponent<MeshFilter>().sharedMesh = crowns[variant];
-                    crown.GetComponent<MeshRenderer>().sharedMaterial = streetLeaves[variant];
-                    var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
-                    trunk.center = Vector3.up * 1.8f;
-                    trunk.height = 3.6f;
-                    trunk.radius = .26f;
+                    AddBoundaryTree(plantings, new Vector3(x, median ? .23f : .17f, z), variant,
+                        Variation(treeVariation, 0f, 360f), height, spread, "Samil street tree");
                 }
             }
 
-            void Hedge(float x, float from, float to, bool median)
+            void Hedge(Func<float, float> centerX, float from, float to, bool median, bool gatehouseSide = false)
             {
-                float halfWidth = median ? .89f : .59f;
+                float HalfWidth(float z) => gatehouseSide ? Mathf.Lerp(.59f, .32f, GatehouseFront(z)) : (median ? .89f : .59f);
                 float baseY = median ? .23f : .17f;
-                Box(soil, x, baseY, (from + to) * .5f, 2f * halfWidth, .04f, to - from);
-                var collider = plantings.gameObject.AddComponent<BoxCollider>();
-                collider.center = new Vector3(x, baseY + .34f, (from + to) * .5f);
-                collider.size = new Vector3(halfWidth * 1.72f, .68f, to - from - .24f);
+                RoadBand(SurfaceFor(soil), from, to, z => centerX(z) - HalfWidth(z), z => centerX(z) + HalfWidth(z),
+                    baseY + .04f, baseY + .04f);
+                var blocker = new Surface();
+                RoadBand(blocker, from + .12f, to - .12f, z => centerX(z) - HalfWidth(z) * .86f,
+                    z => centerX(z) + HalfWidth(z) * .86f, baseY + .68f, baseY + .68f, baseY);
+                var collision = blocker.Mesh();
+                collision.name = "Curved hedge collider";
+                assets.Add(collision);
+                plantings.gameObject.AddComponent<MeshCollider>().sharedMesh = collision;
                 for (float z = from + .40f; z < to - .32f; z += .62f)
                 {
                     float height = Variation(random, .62f, .82f);
-                    float radius = halfWidth * Variation(random, .88f, 1.04f);
-                    var center = new Vector3(x + Variation(random, -.09f, .09f), baseY + .17f, z);
+                    float radius = HalfWidth(z) * Variation(random, .88f, 1.04f);
+                    var center = new Vector3(centerX(z) + Variation(random, -.09f, .09f), baseY + .17f, z);
                     hedgeBodies.Shrub(center, radius, height - .17f, Variation(random, .52f, .72f), random);
                     for (int shoot = 0; shoot < 15; shoot++)
                     {
@@ -112,6 +115,31 @@ namespace Unhyeongung.Tycoon
                     }
                 }
             }
+        }
+
+        // The street and the neighbouring gardens share the meshes and seasonal leaf materials.
+        private void AddBoundaryTree(Transform parent, Vector3 feet, int variant, float yaw,
+            float heightScale, float spreadScale, string treeName = "Boundary broadleaf", bool solidTrunk = true)
+        {
+            if (broadleafCrowns[variant] == null) return;
+            var tree = new GameObject(treeName).transform;
+            tree.SetParent(parent, false);
+            tree.localPosition = feet;
+            tree.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            tree.localScale = new Vector3(spreadScale, heightScale, spreadScale);
+            AddMesh(tree, broadleafTrunks[variant], broadleafBark, true);
+            if (solidTrunk)
+            {
+                // The lower stem tapers from .34 to .225 m and leans towards the first fork.
+                var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
+                trunk.center = new Vector3(.045f, 1.8f, -.03f);
+                trunk.height = 3.6f;
+                trunk.radius = .28f;
+            }
+            var crown = new GameObject(StreetCanopyName, typeof(MeshFilter), typeof(MeshRenderer));
+            crown.transform.SetParent(tree, false);
+            crown.GetComponent<MeshFilter>().sharedMesh = broadleafCrowns[variant];
+            crown.GetComponent<MeshRenderer>().sharedMaterial = streetLeaves[variant];
         }
 
         private Material LeafSpray(Shader lit, Texture2D texture, string label, string tint)
@@ -131,6 +159,7 @@ namespace Unhyeongung.Tycoon
 
         public void SetStreetSeason(TycoonDayConditions.Season season)
         {
+            SetGardenShrubSeason(season);
             for (int i = 0; i < streetLeaves.Length; ++i)
             {
                 if (streetLeaves[i] == null) continue;
@@ -278,33 +307,97 @@ namespace Unhyeongung.Tycoon
             }
         }
 
+        private void BuildEntranceCourt(TycoonOperationConfig config)
+        {
+            var court = Group("Western entrance courtyard");
+            var ground = GameObject.Find("Heritage Ground");
+            var groundRenderer = ground != null ? ground.GetComponent<MeshRenderer>() : null;
+            var sand = groundRenderer != null ? groundRenderer.sharedMaterial :
+                Material(granite.shader, "Entrance courtyard earth", "#E1D2B6", config.CourtyardSand);
+            var floor = new Surface();
+            // The old courtyard cube ends at Z=25. Join it below the flower-wall walk,
+            // and reach just under the raised sidewalk at the western entrance.
+            floor.Face(new Vector3(-46.8f, -.01f, 24.9f), new Vector3(-46.8f, -.01f, 55.35f) + TycoonSitePlan.MapOffset,
+                new Vector3(51.4f, -.01f, 55.35f) + TycoonSitePlan.MapOffset, new Vector3(51.4f, -.01f, 24.9f), 1);
+            var mesh = AddTerrainSurface(court, "Entrance courtyard sand", floor, sand, isSoil: true);
+            if (groundRenderer != null) MatchCourtyardProjection(court, mesh, ground.GetComponent<MeshFilter>());
+
+            BuildGatehouse(config);
+        }
+
+        // The return walls join the original estate at these two world-space points.
+        private static readonly Vector3 SouthWallJoin = new(-46.6f, 0f, 10.96f);
+        private static readonly Vector3 NorthWallJoin = new(51f, 0f, 23.3f);
+
+        private static float FrontWallZ(float alongGate) => TycoonSitePlan.AuthoredGateCenter.z + GatehouseFacade +
+            Mathf.Clamp(alongGate, GatehouseSouth, GatehouseNorth) * Mathf.Tan(-GatehouseYaw * Mathf.Deg2Rad);
+
+        internal static bool IsInsideCourtyard(Bounds footprint)
+        {
+            var min = footprint.min;
+            var max = footprint.max;
+            return Inside(min.x, min.z) && Inside(max.x, min.z) && Inside(min.x, max.z) && Inside(max.x, max.z);
+
+            static bool Inside(float x, float z)
+            {
+                var offset = TycoonSitePlan.MapOffset;
+                float southT = Mathf.InverseLerp(SouthWallJoin.z, FrontWallZ(GatehouseSouth) + offset.z, z);
+                float northT = Mathf.InverseLerp(NorthWallJoin.z, FrontWallZ(GatehouseNorth) + offset.z, z);
+                float southX = SouthWallJoin.x + offset.x * southT;
+                float northX = z <= NorthWallJoin.z ? SurveyEndX : NorthWallJoin.x + offset.x * northT;
+                return x >= southX && x <= northX && z >= SurveyWallZ(x) &&
+                    z <= FrontWallZ(x - TycoonSitePlan.GateCenter.x) + offset.z;
+            }
+        }
+
         private void BuildWallWalk(TycoonOperationConfig config)
         {
-            var wall = Group("Palace approach wall and tiled eaves");
+            var wall = SurveyGroup("Palace approach wall and tiled eaves");
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var timber = Material(lit, "Palace wall timber", "#514033", config.StreetBark);
             var mortar = Material(lit, "Palace wall mortar", "#A6A49E");
             var stone = Material(lit, "Dressed grey wall blocks", "#BDBFC1", config.FacadeGranite);
             var clay = Material(lit, "Tiled stone wall - dark fired giwa", "#4E5355");
             var ridge = Material(lit, "Tiled stone wall - half-round caps", "#696C6A");
-            WallRun(-41.85f, 23.05f, 33.3f, false);
-            WallRun(-41.85f, 23.05f, 19.0f, true);
-            Flush(wall);
+            var entrance = TycoonSitePlan.AuthoredGateCenter;
+            float southCap = entrance.x + GatehouseSouth + .63f;
+            float northCap = entrance.x + GatehouseNorth - .63f;
+            float southFace = FrontWallZ(GatehouseSouth);
+            float northFace = FrontWallZ(GatehouseNorth);
+            var southCorner = new Vector3(SouthWallJoin.x, 0f, southFace);
+            var northCorner = new Vector3(NorthWallJoin.x, 0f, northFace);
+            WallRun(southCorner, new Vector3(southCap, 0f, southFace));
+            WallRun(new Vector3(northCap, 0f, northFace), northCorner);
+            // These two ends join the original estate walls, which stay in the original world frame.
+            // The return beside Noandang meets an unscaled estate tile sunk 1 cm into the sand.
+            float innerRidge = config.CourtyardWallTile != null ? config.CourtyardWallTile.bounds.max.y - .01f : 1.47f;
+            WallRun(SouthWallJoin - TycoonSitePlan.MapOffset, southCorner, innerRidge);
+            WallRun(NorthWallJoin - TycoonSitePlan.MapOffset, northCorner);
 
-            void WallRun(float x, float z, float length, bool alongX)
+            void WallRun(Vector3 start, Vector3 end, float? targetRidge = null)
             {
+                var segment = GroupUnder(wall, "Frontage wall section");
+                segment.localPosition = start;
+                segment.localRotation = Quaternion.LookRotation(end - start);
+                const float ridgeHeight = 3.01f;
+                if (targetRidge.HasValue)
+                    segment.localScale = new Vector3(1f, targetRidge.Value / ridgeHeight, 1f);
+                float length = Vector3.Distance(start, end);
                 void Block(Material material, float along, float across, float bottom, float span, float depth,
                     float height, bool solid = false)
                 {
-                    float cx = x + (alongX ? along : across);
-                    float cz = z + (alongX ? -across : along);
-                    Box(material, cx, bottom, cz, alongX ? span : depth, height, alongX ? depth : span,
-                        solid ? wall : null);
+                    Box(material, across, bottom, along, depth, height, span, solid ? segment : null);
                 }
                 Vector3 Eave(float along, float across, float y) =>
-                    new Vector3(x + (alongX ? along : across), y, z + (alongX ? -across : along));
+                    new Vector3(across, y, along);
 
-                Block(mortar, length * .5f, 0f, .13f, length, .34f, 1.68f, true);
+                Block(mortar, length * .5f, 0f, .13f, length, .34f, 1.68f, !targetRidge.HasValue);
+                if (targetRidge.HasValue)
+                {
+                    var stop = segment.gameObject.AddComponent<BoxCollider>();
+                    stop.center = new Vector3(0f, ridgeHeight * .5f, length * .5f);
+                    stop.size = new Vector3(.38f, ridgeHeight, length);
+                }
                 for (int course = 0; course < 6; course++)
                 {
                     for (float along = (course % 2 == 0 ? 0f : -.32f); along < length; along += .64f)
@@ -323,6 +416,7 @@ namespace Unhyeongung.Tycoon
                     Block(timber, along, 0f, .17f, .16f, .42f, 2.36f);
                 Block(timber, length * .5f, 0f, 2.58f, length + .14f, 1.04f, .10f);
                 var roof = SurfaceFor(clay);
+                var soffit = SurfaceFor(timber);
                 var cap = SurfaceFor(ridge);
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -333,6 +427,11 @@ namespace Unhyeongung.Tycoon
                     var d = Eave(0f, lip, 2.66f);
                     if (side > 0) roof.Face(a, b, c, d, 1);
                     else roof.Face(d, c, b, a, 1);
+                    var down = Vector3.down * .06f;
+                    soffit.FaceToward(Vector3.down, a + down, b + down, c + down, d + down, 1);
+                    roof.FaceToward(Vector3.right * side, c, d, d + down, c + down, 0);
+                    roof.FaceToward(Vector3.back, a, d, d + down, a + down, 2);
+                    roof.FaceToward(Vector3.forward, b, c, c + down, b + down, 2);
                     for (float at = .105f; at < length; at += .225f)
                     {
                         var topA = Eave(at - .041f, 0f, 2.946f);
@@ -351,9 +450,13 @@ namespace Unhyeongung.Tycoon
                             cap.Face(lowA, lowB, topB, topA, 1);
                             cap.Face(lowB, lowC, topC, topB, 1);
                         }
+                        cap.FaceToward(Vector3.down, topA, topC, lowC, lowA, 1);
+                        if (side > 0) cap.Triangle(lowA, lowB, lowC, 0);
+                        else cap.Triangle(lowC, lowB, lowA, 0);
                     }
                 }
                 Block(ridge, length * .5f, 0f, 2.91f, length + .08f, .15f, .10f);
+                Flush(segment);
             }
         }
     }

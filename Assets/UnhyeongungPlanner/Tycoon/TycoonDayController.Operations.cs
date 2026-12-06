@@ -16,7 +16,8 @@ namespace Unhyeongung.Tycoon
         [SerializeField] private Mesh tourOpenWall;
         [SerializeField] private Mesh tourOpenCollision;
         [SerializeField] private Renderer tourSiteSign;
-        private Mesh closedTourWall, closedTourCollision;
+        private TycoonPalaceDoor tourEntrance;
+        private bool tourEntranceClosePending;
         private TycoonOperations operations;
         private TycoonVisitors visitors;
         private TycoonCleaning cleaning;
@@ -28,11 +29,14 @@ namespace Unhyeongung.Tycoon
         private TycoonStreet street;
         private LineRenderer binRange;
         private Material binRangeMaterial;
+        private TycoonSignPlacementZone signZone;
+        private FurnitureInstance guidedSign;
 
         private void ConfigureOperations()
         {
             var ground = courtyardGround.GetComponent<PlacementSurface>();
-            if (ground == null) courtyardGround.AddComponent<PlacementSurface>();
+            if (ground == null) ground = courtyardGround.AddComponent<PlacementSurface>();
+            ground.IsSoil = true;
             operations = new TycoonOperations(operationConfig, placement);
             cleaning = new TycoonCleaning(operationConfig, operations, placement, transform, worldCamera.transform);
             winterLandscape = new TycoonWinterLandscape(operationConfig, visibility, transform, worldCamera.transform);
@@ -42,18 +46,21 @@ namespace Unhyeongung.Tycoon
                 gate.y = 0f;
                 street = new TycoonStreet(operationConfig, transform, worldCamera, gate);
             }
-            if (tourEntranceWall != null) closedTourWall = tourEntranceWall.sharedMesh;
-            if (tourEntranceCollision != null) closedTourCollision = tourEntranceCollision.sharedMesh;
+            tourEntrance = TycoonPalaceEntrances.InstallNoandang(tourEntranceDoors, tourEntranceWall,
+                tourEntranceCollision, tourOpenWall, tourOpenCollision);
+            TycoonPalaceEntrances.InstallAdditional();
             var tours = new TycoonVisitorTours(operationConfig, operations, placement, tourSiteSign);
             visitors = new TycoonVisitors(operationConfig, cleaning, tours, transform);
             roof = new TycoonRoof(operationConfig, visibility, transform);
             delivery = new TycoonDelivery(operationConfig, operations, transform, worldCamera.transform, planner.Font);
-            staff = new TycoonStaff(operationConfig, operations, cleaning, delivery, transform, worldCamera.transform, planner.Font);
+            staff = new TycoonStaff(operationConfig, operations, cleaning, delivery, visitors, AdmitVisitor,
+                transform, worldCamera.transform, planner.Font);
             placement.Catalogue = Array.ConvertAll(operationConfig.Catalogue, stock => stock.Furniture);
             placement.AvailableStock = operations.Available;
+            placement.RequiresExposedSoil = operations.RequiresCourtyardSoil;
             placement.PlacementError = operations.PlacementError;
             placement.ValidPlacementHint = operations.ValidPlacementHint;
-            planner.Stages = Array.FindAll(planner.Stages, stage => stage != null && stage.BuildingName == "노안당");
+            // Keep all configured building stages available.
         }
 
         private void StartOperations()
@@ -83,13 +90,16 @@ namespace Unhyeongung.Tycoon
             cleaning.TickPlayerWork(delta, !IsInPlacement && !operationsUI.Visible &&
                 Cursor.lockState == CursorLockMode.Locked, interactionDistance);
             if (Phase == DayPhase.Open) staff.Tick(delta);
+            if (tourEntranceClosePending && (!tourEntrance.IsOpen || tourEntrance.TrySetOpen(false)))
+                tourEntranceClosePending = false;
             if (Phase == DayPhase.Closing && visitors.InsideCount == 0) FinishClosing();
         }
 
         private void FinishClosing()
         {
             Phase = DayPhase.AfterClosing;
-            SetTourEntranceOpen(false);
+            // Settlement proceeds even while a player is standing in the doorway.
+            tourEntranceClosePending = tourEntrance != null && tourEntrance.IsOpen && !tourEntrance.TrySetOpen(false);
             ShowOperations();
         }
 
@@ -182,7 +192,7 @@ namespace Unhyeongung.Tycoon
             if (Phase != DayPhase.BeforeOpening) return;
             bool bought = operations.TryBuy(furniture);
             operationsUI.ShowShop(operations, Day, bought
-                ? $"{furniture.DisplayName} 인수 완료. 오른쪽 배치 버튼을 눌러 설치하세요."
+                ? $"{furniture.DisplayName} 인수 완료. 상품 카드의 배치 버튼을 눌러 설치하세요."
                 : "현장 재고와 잔액을 확인해 주세요.");
         }
 
@@ -197,10 +207,9 @@ namespace Unhyeongung.Tycoon
                 visibility.SetRoofVisible(false);
                 visibility.SetWallsVisible(false);
             }
-            else
+            else if (!operations.IsKind(furniture, ItemKind.Sign))
             {
-                Vector3 focus = operations.IsKind(furniture, ItemKind.Sign) ? operationConfig.SignArea : operationConfig.RestArea;
-                orbit.SetView(focus, 7.5f, 325f, 71f);
+                orbit.SetView(operationConfig.RestArea, 7.5f, 325f, 71f);
             }
             placement.SelectFurniture(furniture);
         }
@@ -222,29 +231,19 @@ namespace Unhyeongung.Tycoon
             staff.EndShift();
         }
 
-        private void SetTourEntranceOpen(bool open)
+        private bool AdmitVisitor()
         {
-            foreach (var door in tourEntranceDoors)
-                if (door != null) door.SetActive(!open);
-            if (tourEntranceWall != null && tourOpenWall != null)
-                tourEntranceWall.sharedMesh = open ? tourOpenWall : closedTourWall;
-            if (tourEntranceCollision != null && tourOpenCollision != null)
-                tourEntranceCollision.sharedMesh = open ? tourOpenCollision : closedTourCollision;
-            Physics.SyncTransforms();
-        }
-
-        private void AdmitVisitor()
-        {
-            if (Phase != DayPhase.Open || !visitors.CanAdmit || !operations.RecordAdmission()) return;
+            if (Phase != DayPhase.Open || !visitors.CanAdmit || !operations.RecordAdmission()) return false;
             visitors.Admit();
             roof.CheckAfterAdmission(Day);
+            return true;
         }
 
         private string OperationSummary()
         {
             var summary = Phase switch
             {
-                DayPhase.BeforeOpening => $"잔액 {operations.Cash:N0}원  ·  기본 물품 {operations.InstalledBasics}/{operations.RequiredCount}  ·  청소 {cleaning.TaskCount}건",
+                DayPhase.BeforeOpening => PreparationSummary(),
                 DayPhase.Open => $"대기 {visitors.QueueCount}명  ·  입장 {operations.Admitted}/{operations.OpeningDemand}명  ·  청소 {cleaning.TaskCount}건",
                 DayPhase.Closing => $"퇴장 대기 {visitors.InsideCount}명  ·  마지막 손님 퇴장 후 정산",
                 _ => $"입장 {operations.Admitted}명  ·  잔액 {operations.Cash:N0}원  ·  청소 {cleaning.TaskCount}건"
@@ -254,9 +253,33 @@ namespace Unhyeongung.Tycoon
             return summary;
         }
 
-        private void UpdateBinRange()
+        private string PreparationSummary()
+        {
+            int installed = operations.InstalledBasics;
+            string summary = $"잔액 {operations.Cash:N0}원  ·  기본 물품 {installed}/{operations.RequiredCount}  ·  청소 {cleaning.TaskCount}건";
+            if (Day != 1 || IsInPlacement || operationsUI.Visible) return summary;
+
+            return summary + (installed < operations.RequiredCount
+                ? "  ·  B로 현장 상점을 열어 필수품을 구매하고 배치하세요."
+                : "  ·  정문을 바라보고 E로 개장하세요.");
+        }
+
+        private void UpdatePlacementGuides()
         {
             var preview = placement.Preview;
+            if (IsInPlacement && preview != null && operations.IsKind(preview.Definition, ItemKind.Sign))
+            {
+                if (preview != guidedSign && !placement.IsMovingExisting)
+                    orbit.SetView(operationConfig.SignArea, 7.5f, 325f, 71f);
+                guidedSign = preview;
+                signZone ??= new TycoonSignPlacementZone(transform, placement, operationConfig.SignArea);
+                signZone.Show(preview);
+            }
+            else
+            {
+                guidedSign = null;
+                signZone?.Hide();
+            }
             bool show = IsInPlacement && preview != null && placement.HasPlacementSurface &&
                 operations.IsKind(preview.Definition, ItemKind.Bin);
             if (!show)
@@ -296,6 +319,7 @@ namespace Unhyeongung.Tycoon
             staff?.Dispose();
             delivery?.Dispose();
             if (binRangeMaterial != null) Destroy(binRangeMaterial);
+            signZone?.Dispose();
         }
     }
 }

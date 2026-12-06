@@ -6,13 +6,12 @@ namespace Unhyeongung.Tycoon
 {
     internal static class TycoonNamsan
     {
-        private const float HorizontalScale = .18f;
-        private const float HeightScale = .20f;
+        internal const float ViewDistance = 4100f; // Farthest DEM corner plus the walkable forecourt.
         private const float GateElevation = 36f;
 
         public static Vector3 Position(Vector3 origin, float bearing, float distance, float elevation) =>
-            origin + TycoonStreetGeometry.Bearing(bearing) * (distance * HorizontalScale) +
-            Vector3.up * ((elevation - GateElevation) * HeightScale);
+            origin + TycoonStreetGeometry.Bearing(bearing) * distance +
+            Vector3.up * (elevation - GateElevation);
 
         public static Mesh Build(TextAsset elevation, Vector3 origin)
         {
@@ -42,7 +41,7 @@ namespace Unhyeongung.Tycoon
                     float depthEdge = Mathf.Min(row, rows - 1 - row) / 4f;
                     float edge = Mathf.SmoothStep(0f, 1f, Mathf.Min(sideEdge, depthEdge));
                     float y = Mathf.Lerp(-10f, altitude - GateElevation, edge);
-                    points[i] = origin + (east * x + north * z) * HorizontalScale + Vector3.up * (y * HeightScale);
+                    points[i] = origin + east * x + north * z + Vector3.up * y;
                     surface[i] = new Vector2(y, Mathf.PerlinNoise(x / 830f, z / 470f));
                     if (row == rows - 1 || column == columns - 1) continue;
                     triangles[triangle++] = i;

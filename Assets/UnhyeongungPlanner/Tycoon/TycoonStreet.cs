@@ -5,11 +5,10 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed class TycoonStreet
     {
-        internal const float AngukCrossingZ = 76f;
-        internal static readonly Vector3 Arrival = new(-74.3f, .18f, AngukCrossingZ);
         private const float GateBlendHalfWidth = 2.6f;
         private readonly TycoonStreetGeometry geometry;
         private readonly Camera camera;
+        private readonly float originalFarClip;
         private readonly Vector3 gate;
         private readonly AudioSource streetTraffic, courtyard;
         private readonly AudioLowPassFilter streetFilter;
@@ -18,6 +17,8 @@ namespace Unhyeongung.Tycoon
         public TycoonStreet(TycoonOperationConfig config, Transform parent, Camera camera, Vector3 gate)
         {
             this.camera = camera;
+            originalFarClip = camera.farClipPlane;
+            camera.farClipPlane = Mathf.Max(originalFarClip, TycoonNamsan.ViewDistance);
             this.gate = gate;
             geometry = new TycoonStreetGeometry(config, parent, gate, camera.cullingMask);
 
@@ -27,15 +28,24 @@ namespace Unhyeongung.Tycoon
             courtyard = CreateAmbience("Unhyeongung courtyard ambience", config.CourtyardAmbience);
         }
 
+        internal Pose StoneWallArrival(Quaternion inward)
+        {
+            // Looking into the gate, the north sidewalk runs to the left.
+            // Start just outside the wall and face south along it toward the entrance.
+            Vector3 position = gate + inward * new Vector3(-10f, .18f, -2.92f);
+            return new Pose(position, inward * Quaternion.Euler(0f, 88f, 0f));
+        }
+
         public void Tick(Vector3 feet, float delta, bool immediate = false)
         {
             if (!immediate) geometry.TickReflections();
 
-            // The entrance forecourt is outside the compound. The west wing of the
-            // historic enclosure starts farther west, below the forecourt's south wall.
-            float mainCourt = Mathf.Min(feet.x - gate.x, 24f - feet.z, feet.z + 21f);
-            float westCourt = Mathf.Min(feet.x + 46.3f, gate.z - 2.91f - feet.z, feet.z + 20f);
-            float signedDistance = Mathf.Max(mainCourt, westCourt);
+            // The street follows the west wall. The front court and the inner halls
+            // are on the same side of its gate; crossing an inner doorway keeps the quiet mix.
+            Vector3 offset = feet - gate;
+            float insideWestWall = -offset.z;
+            float alongFrontage = Mathf.Min(offset.x + 59f, 88f - offset.x);
+            float signedDistance = Mathf.Min(alongFrontage, Mathf.Min(insideWestWall, 84f - insideWestWall));
             float target = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-GateBlendHalfWidth, GateBlendHalfWidth, signedDistance));
             inside = immediate ? target : Mathf.Lerp(inside, target, 1f - Mathf.Exp(-delta * 5f));
 
@@ -53,6 +63,7 @@ namespace Unhyeongung.Tycoon
 
         public void Dispose()
         {
+            if (camera != null) camera.farClipPlane = originalFarClip;
             geometry.Dispose();
             if (streetTraffic != null) Object.Destroy(streetTraffic.gameObject);
             if (courtyard != null) Object.Destroy(courtyard.gameObject);

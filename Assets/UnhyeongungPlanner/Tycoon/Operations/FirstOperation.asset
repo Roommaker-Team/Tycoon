@@ -57,15 +57,31 @@ MonoBehaviour:
   - {fileID: 6084885582990730909, guid: 162897a8c63f07a4c85fe14f35b39b7e, type: 3}
   - {fileID: 288326798302112911, guid: 92754743eb367b24ca7d79f2f25fa076, type: 3}
   - {fileID: 6629525091381943779, guid: 864092a0283e99c49a9e6007fd0acc4a, type: 3}
-  QueueHead: {x: -23.5, y: 0, z: 15.4}
+  StaffPrefabs:
+  - {fileID: 4099467940224911394, guid: a28e50ecfea0e4b4ba182a0d90ba5f5f, type: 3}
+  - {fileID: 7086007810459559262, guid: b0eacb7c7acccde43b419b30de0428d2, type: 3}
+  - {fileID: 9190226488912336462, guid: 7cd4aac18d2de524281b718442b82243, type: 3}
+  QueueHead: {x: -7.9, y: 0.155, z: 55.47}
   TourRoute:
+  - {x: -6.65, y: 0.155, z: 55.47}
+  - {x: -6.65, y: 0, z: 47.32}
+  - {x: -6.65, y: 0, z: 41.62}
+  - {x: -24.15, y: 0, z: 34.12}
+  - {x: -23.5, y: 0, z: 14.15}
   - {x: -22.35, y: 0, z: 14.15}
   - {x: -16.75, y: 0, z: 14.15}
   - {x: -16.75, y: 0, z: 14.25}
   - {x: 29, y: 0, z: 14.25}
   - {x: 29, y: 0, z: 15.25}
   - {x: 50.75, y: 0, z: 15.25}
-  - {x: 50.75, y: 0, z: -18.5}
+  - {x: 50.75, y: 0, z: -10.05}
+  - {x: 28, y: 0, z: -10.05}
+  - {x: 26, y: 0, z: -10.97}
+  - {x: 24, y: 0, z: -13.38}
+  - {x: 22, y: 0, z: -16.17}
+  - {x: 20, y: 0, z: -18.56}
+  - {x: 18, y: 0, z: -19.38}
+  - {x: -10, y: 0, z: -19.38}
   - {x: -42.5, y: 0, z: -18.5}
   - {x: -42.5, y: 0, z: -14.25}
   - {x: -42.25, y: 0, z: -14.25}
@@ -78,20 +94,22 @@ MonoBehaviour:
   RestArea: {x: -41.5, y: 0, z: -8}
   SignArea: {x: -40, y: 0, z: -9.7}
   LeafAreas:
-  - {x: -23.45, y: 0, z: 13.2}
+  - {x: -3.45, y: 0, z: 46.32}
   - {x: -41.8, y: 0, z: -7.5}
   - {x: -41.1, y: 0, z: -6.1}
+  - {x: 33.45, y: 0.09, z: -10.90}
+  - {x: 40.20, y: 0.09, z: -10.92}
   FallenLeafCover: {fileID: 2100000, guid: aca9546f5058941cebcd298369bcd3fd, type: 2}
   LeafMoundTexture: {fileID: 2800000, guid: c167638e872b4cc5b96b2d6246d6b0cd, type: 3}
   LeafSackTexture: {fileID: 2800000, guid: ce72889066684a24aa3499b8222c170b, type: 3}
   LeafMoundThreshold: 36
   SnowSections:
   - Label: 정문 앞
-    Center: {x: -23.35, y: 0, z: 14.12}
-    Size: {x: 2.2, y: 1.7}
+    Center: {x: -6.65, y: 0.155, z: 56.45}
+    Size: {x: 1.95, y: 0.56}
   - Label: 정문 안쪽 통행로
-    Center: {x: -16.68, y: 0, z: 14.22}
-    Size: {x: 2.15, y: 1.65}
+    Center: {x: -6.65, y: 0, z: 47.07}
+    Size: {x: 1.65, y: 2.15}
   - Label: 노안당 진입로
     Center: {x: -39.25, y: 0, z: -11.65}
     Size: {x: 1.75, y: 2.4}
@@ -99,6 +117,11 @@ MonoBehaviour:
     Center: {x: -39.57, y: 0, z: -8.37}
     Size: {x: 1.9, y: 1.8}
   SnowTexture: {fileID: 2800000, guid: f191123fc53f4da0a1957e5f7f0f6caa, type: 3}
+  CourtyardDirt: {fileID: 2800000, guid: bfb506f17926a4b8983d88d60f274b46, type: 3}
+  CourtyardSand: {fileID: 2800000, guid: 26cdbbe7bac79b04fb2d41b357798c26, type: 3}
+  CourtyardWallTile: {fileID: -2105634436463515226, guid: a6fc0b17aef8fcf47bea469cac1045d2, type: 3}
+  PalaceTimber: {fileID: 2800000, guid: df10eb930e2b47e2aa1809acdd571e8c, type: 3}
+  PalaceGatePlaque: {fileID: 2800000, guid: 33ab6fee111f4e178f8ef86b6370fdc3, type: 3}
   SnowCoatShader: {fileID: 4800000, guid: a286bc597cf64cc1beec7a2495d8b157, type: 3}
   WinterFoliageShader: {fileID: 4800000, guid: d5c06e4edac74fccb89b383ff8005729, type: 3}
   StreetAsphalt: {fileID: 2800000, guid: 160018ff830d42599c9414d28a0c8382, type: 3}
@@ -121,16 +144,16 @@ MonoBehaviour:
   StreetTraffic: {fileID: 8300000, guid: 7ce4cecfcabb465cba68f76179330e14, type: 3}
   CourtyardAmbience: {fileID: 8300000, guid: 7b3f486851844843bf4468ae3dee01ca, type: 3}
   MaxCleaningTasks: 8
-  ExhibitWaypoint: 13
+  ExhibitWaypoint: 25
   InteriorStop: {x: -34.55, y: 0.942, z: -8.095}
   SlipperStation: {x: -36.59, y: 0.942, z: -7.48}
   RestrictedSpot: {x: -36.22, y: 0.942, z: -8.8}
   TouchSpot: {x: -36.25, y: 0.942, z: -7.12}
   RoofPatch: {x: -37.57, y: 3.536, z: -8.1}
   DeliveryTruck: {fileID: 2236041933472572522, guid: 0af9bbb13bf83b544a799884fab63a48, type: 3}
-  DeliveryStart: {x: -36.5, y: 0, z: 18.65}
-  DeliveryParking: {x: -28, y: 0, z: 18.65}
-  DeliveryHandoff: {x: -33.2, y: 0, z: 18.65}
+  deliveryStartStation: -36
+  deliveryParkingStation: -17
+  DeliveryHandoff: {x: -28.15, y: 0.156, z: 55.27}
   DeliveryDelay: 12
   StaffHiringCost: 8000
   RoofRepairCost: 8000

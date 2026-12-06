@@ -1,78 +1,104 @@
+using System;
 using UnityEngine;
 
 namespace Unhyeongung.Tycoon
 {
     internal sealed partial class TycoonStreetGeometry
     {
-        private void PassageSidewalk(Transform section, Material stone, float edge, float back, float south)
+        private const float AngukCrossingZ = 105.10f;
+        private const float RoadSouthEnd = -121f;
+        private const float RoadNorthEnd = 126f;
+        private const float FirstIslandStart = -80.77f, FirstIslandEnd = -8.99f;
+        private const float SecondIslandStart = 6.31f, SecondIslandEnd = 81.02f;
+
+        private static float EastCurb(float z) => TycoonSitePlan.CurbX(z, true);
+        private static float WestCurb(float z) => TycoonSitePlan.CurbX(z, false);
+        private static float WestBack(float z)
         {
-            const float z = TycoonStreet.AngukCrossingZ;
-            const float half = 1.9f;
-            const float top = .155f;
-            float side = Mathf.Sign(back - edge);
-            float landing = edge + side * 1.35f;
-            float left = Mathf.Min(edge, back), right = Mathf.Max(edge, back);
-            Span(section, stone, left, right, south, z - half, top, .45f);
-            Span(section, stone, left, right, z + half, 81f, top, .45f);
-            Span(section, stone, left, right, 94f, 108f, top, .45f);
-            Span(section, stone, Mathf.Min(landing, back), Mathf.Max(landing, back), z - half, z + half, top, .45f);
-
-            // A single walkable slope meets the asphalt at its actual height.
-            float x0 = Mathf.Min(edge, landing), x1 = Mathf.Max(edge, landing);
-            float y0 = x0 == edge ? .018f : top, y1 = x1 == edge ? .018f : top;
-            var a = new Vector3(x0, y0, z - half);
-            var b = new Vector3(x0, y0, z + half);
-            var c = new Vector3(x1, y1, z + half);
-            var d = new Vector3(x1, y1, z - half);
-            SurfaceFor(stone).Face(a, b, c, d, 1);
-            var ramp = new Mesh { name = "Dropped curb at Anguk crossing" };
-            ramp.vertices = new[] { a, b, c, d };
-            ramp.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-            ramp.RecalculateBounds();
-            section.gameObject.AddComponent<MeshCollider>().sharedMesh = ramp;
-            assets.Add(ramp);
-
-            float warning = landing + side * .24f;
-            Line(yellow, warning, z, top + .009f, .46f, half * 2f - .12f);
-            for (float dot = z - half + .12f; dot < z + half - .05f; dot += .12f)
-                for (int col = -1; col <= 1; col++)
-                    Box(yellow, warning + col * .12f, top + .009f, dot, .05f, .015f, .05f);
+            // The five-exit stairs occupy a deeper sidewalk pocket north of the palace.
+            return z >= 77f && z <= 99f ? Mathf.Min(-91.15f, WestCurb(z) - 7.7f) : WestCurb(z) - 7.7f;
+        }
+        private static float EastBack(float z)
+        {
+            if (z < -30f) return Mathf.Max(-46.5f, EastCurb(z) + 3.15f);
+            if (z >= 83f && z <= 103f) return -42.7f;
+            return Mathf.Max(-46.85f, EastCurb(z) + 3.15f);
         }
 
-        private void RaisedMedian(Transform section, float start, float end)
+        // Each cross-section uses the same map functions as the lane markings and vehicles.
+        private static void RoadBand(Surface mesh, float from, float to, Func<float, float> left,
+            Func<float, float> right, float leftY, float rightY, float bottom = 1f)
         {
-            const float x = -60f, radius = 1.4f, road = .017f, lip = .223f;
-            float first = start + radius, last = end - radius;
-            // The turning pocket and intersection see the rounded granite ends at eye level.
-            Box(curb, x, road, (first + last) * .5f, radius * 2f, lip - road, last - first, section);
-            Box(planting, x, lip, (first + last) * .5f, radius * 2f - .30f, .052f, last - first);
-            for (int side = -1; side <= 1; side += 2)
+            int count = Mathf.CeilToInt((to - from) / 2f);
+            for (int i = 0; i < count; i++)
             {
-                float edge = x + side * (radius + .13f);
-                RoadStroke(yellow, edge, first, edge, last, .095f);
-                float centerZ = side < 0 ? first : last;
-                var center = new Vector3(x, lip, centerZ);
-                var collision = new Surface();
-                for (int i = 0; i < 10; i++)
-                {
-                    float angle = (side < 0 ? 0f : 180f) + i * 18f;
-                    Vector3 r0 = Quaternion.Euler(0f, angle, 0f) * Vector3.right;
-                    Vector3 r1 = Quaternion.Euler(0f, angle + 18f, 0f) * Vector3.right;
-                    Vector3 v0 = center + radius * r0, v1 = center + radius * r1;
-                    Vector3 lower0 = new Vector3(v0.x, road, v0.z);
-                    Vector3 lower1 = new Vector3(v1.x, road, v1.z);
-                    SurfaceFor(curb).Triangle(center, v0, v1, 1);
-                    SurfaceFor(curb).Face(v0, lower0, lower1, v1, 0);
-                    collision.Triangle(center, v0, v1, 1);
-                    var soil = center + Vector3.up * .052f;
-                    SurfaceFor(planting).Triangle(soil, soil + (radius - .15f) * r0, soil + (radius - .15f) * r1, 1);
-                    Vector3 paint0 = center + (radius + .13f) * r0, paint1 = center + (radius + .13f) * r1;
-                    RoadStroke(yellow, paint0.x, paint0.z, paint1.x, paint1.z, .095f);
-                }
-                var endMesh = collision.Mesh();
-                section.gameObject.AddComponent<MeshCollider>().sharedMesh = endMesh;
-                assets.Add(endMesh);
+                float a = Mathf.Lerp(from, to, (float)i / count);
+                float b = Mathf.Lerp(from, to, (float)(i + 1) / count);
+                var l0 = new Vector3(left(a), leftY, a);
+                var l1 = new Vector3(left(b), leftY, b);
+                var r0 = new Vector3(right(a), rightY, a);
+                var r1 = new Vector3(right(b), rightY, b);
+                mesh.Face(l0, l1, r1, r0, 1);
+                if (bottom >= Mathf.Min(leftY, rightY)) continue;
+                mesh.Face(l1, l0, new Vector3(l0.x, bottom, a), new Vector3(l1.x, bottom, b), 0);
+                mesh.Face(r0, r1, new Vector3(r1.x, bottom, b), new Vector3(r0.x, bottom, a), 0);
+                if (i == 0) mesh.Face(l0, r0, new Vector3(r0.x, bottom, a), new Vector3(l0.x, bottom, a), 2);
+                if (i == count - 1) mesh.Face(r1, l1, new Vector3(l1.x, bottom, b), new Vector3(r1.x, bottom, b), 2);
             }
+        }
+
+        private static float YulgokZ(float x) => 121.85f + .252f * (x + 66.81f);
+
+        private void PassageSidewalk(Transform section, Material stone, bool palaceSide)
+        {
+            const float top = .155f, half = 1.9f;
+            Func<float, float> edge = palaceSide ? EastCurb : WestCurb;
+            Func<float, float> back = palaceSide ? EastBack : WestBack;
+            float end = YulgokZ(edge(AngukCrossingZ)) - 8f;
+            float z0 = AngukCrossingZ - half, z1 = AngukCrossingZ + half;
+            float side = palaceSide ? 1f : -1f;
+            float Landing(float z) => edge(z) + side * 1.35f;
+            var walk = new Surface();
+            RoadBand(walk, RoadSouthEnd, z0, palaceSide ? edge : back, palaceSide ? back : edge, top, top, -.20f);
+            RoadBand(walk, z1, end, palaceSide ? edge : back, palaceSide ? back : edge, top, top, -.20f);
+            RoadBand(walk, z0, z1, palaceSide ? Landing : back, palaceSide ? back : Landing, top, top);
+            RoadBand(walk, z0, z1, palaceSide ? edge : Landing, palaceSide ? Landing : edge,
+                palaceSide ? .017f : top, palaceSide ? top : .017f);
+            var label = palaceSide ? "Palace sidewalk" : "Opposite sidewalk";
+            AddTerrainSurface(section, label, walk, stone);
+            var rim = new Surface();
+            RoadBand(rim, RoadSouthEnd, z0, z => edge(z) - .10f, z => edge(z) + .10f, .177f, .177f, .017f);
+            RoadBand(rim, z1, end, z => edge(z) - .10f, z => edge(z) + .10f, .177f, .177f, .017f);
+            AddTerrainSurface(section, label + " curb", rim, curb);
+
+            float warning = Landing(AngukCrossingZ) + side * .24f;
+            Line(yellow, warning, AngukCrossingZ, top + .009f, .46f, half * 2f - .12f);
+            for (float z = z0 + .12f; z < z1 - .05f; z += .12f)
+                for (int col = -1; col <= 1; col++)
+                    Box(yellow, warning + col * .12f, top + .009f, z, .05f, .015f, .05f);
+        }
+
+        private void PlantedIsland(Transform section, string name, Vector2[] outline)
+        {
+            // Coordinates are the mapped perimeter, including both tapered ends.
+            Vector3 Point(Vector2 p) => new Vector3(gate.x + p.x, .223f, gate.z + p.y);
+            var center = Vector3.zero;
+            foreach (var corner in outline) center += Point(corner);
+            center /= outline.Length;
+            var rim = new Surface();
+            var soil = SurfaceFor(planting);
+            for (int i = 0; i < outline.Length; i++)
+            {
+                var a = Point(outline[i]);
+                var b = Point(outline[(i + 1) % outline.Length]);
+                if (Vector3.Cross(a - center, b - center).y < 0f) (a, b) = (b, a);
+                rim.Triangle(center, a, b, 1);
+                rim.Face(a, a + Vector3.down * .206f, b + Vector3.down * .206f, b, 0);
+                Vector3 Inset(Vector3 p) => Vector3.MoveTowards(p, center, .10f) + Vector3.up * .018f;
+                soil.Triangle(center + Vector3.up * .018f, Inset(a), Inset(b), 1);
+                RoadStroke(yellow, a.x, a.z, b.x, b.z, .11f);
+            }
+            AddTerrainSurface(section, name, rim, curb);
         }
 
         private void RoadStroke(Material material, float x0, float z0, float x1, float z1, float width)
@@ -94,14 +120,15 @@ namespace Unhyeongung.Tycoon
 
         private void BuildAngukWayfinding(Transform section)
         {
-            StationEntrance(section, -76.0f, 66.5f, "5");
-            StationEntrance(section, -43.2f, 66.5f, "4");
-            SpeedLimitSign(section, -71.0f, 34.8f);
+            // Exit 5: OSM node 3403538923, measured at the open end of the stairway.
+            StationEntrance(section, gate.x - 42.30f, gate.z + 75.01f - 3.7f, "5");
+            // The mapped exit is the north (open) end of the stairs, 79.5 m along the road from the gate.
+            float stairsZ = gate.z + 79.5f - 3.7f;
+            StationEntrance(section, EastCurb(stairsZ) + 2.5f, stairsZ, "4");
+            SpeedLimitSign(section, WestCurb(34.8f) - 1f, 34.8f);
             // Viewed from the west sidewalk looking east, south is on the right.
-            Sign(section, new Vector3(-43.4f, 2.36f, TycoonStreet.AngukCrossingZ + 1.15f),
+            Sign(section, new Vector3(EastCurb(AngukCrossingZ) + 2.55f, 2.36f, AngukCrossingZ + 1.15f),
                 90f, "안국역 4번 출구   |   운현궁  →", 3.55f);
-            Sign(section, new Vector3(-43.7f, 1.88f, gate.z + 6.1f),
-                180f, "←  운현궁", 1.65f);
         }
 
         private void StationEntrance(Transform section, float x, float z, string exitNumber)
