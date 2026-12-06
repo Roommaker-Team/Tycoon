@@ -32,6 +32,7 @@ namespace Unhyeongung.Placement
         public List<FurnitureInstance> PlacedInstances = new List<FurnitureInstance>();
         public event Action Changed;
         public Func<FurnitureDefinition, int> AvailableStock { get; set; }
+        public Predicate<FurnitureDefinition> RequiresExposedSoil { get; set; }
         public Func<FurnitureInstance, Bounds, string> PlacementError { get; set; }
         public Func<FurnitureDefinition, string> ValidPlacementHint { get; set; }
         public string Status { get; private set; } = "가구를 선택해 배치를 시작하세요.";
@@ -59,6 +60,7 @@ namespace Unhyeongung.Placement
         Quaternion originalRotation;
         Bounds previewLocalBounds;
         bool movingExisting;
+        bool soilOnly;
         bool hasSurface;
         bool highlightSetting;
 
@@ -205,6 +207,7 @@ namespace Unhyeongung.Placement
         void PreparePreview()
         {
             Preview.IsPreview = true;
+            soilOnly = RequiresExposedSoil?.Invoke(SelectedDefinition) == true;
             hasSurface = false;
             CanPlace = false;
             originalMaterials.Clear();
@@ -245,9 +248,15 @@ namespace Unhyeongung.Placement
             foreach (var hit in hits)
             {
                 var surface = hit.collider.GetComponentInParent<PlacementSurface>();
-                if (surface == null || !surface.AcceptPlacement) continue;
-                if (Vector3.Angle(Vector3.up, hit.normal) > MaximumSurfaceSlope) continue;
-                if (hit.collider.GetComponentInParent<FurnitureInstance>() != null) continue;
+                bool eligible = surface != null && (soilOnly ? surface.IsSoil : surface.AcceptPlacement) &&
+                    Vector3.Angle(Vector3.up, hit.normal) <= MaximumSurfaceSlope &&
+                    hit.collider.GetComponentInParent<FurnitureInstance>() == null;
+                if (!eligible)
+                {
+                    // Covered soil is not exposed. A roof, stone step or another item stops this ray.
+                    if (soilOnly) break;
+                    continue;
+                }
                 Vector3 baseOffset = Vector3.Scale(SelectedDefinition.PivotToBase, Preview.transform.lossyScale);
                 Preview.transform.position = hit.point - Preview.transform.rotation * baseOffset;
                 hasSurface = true;
@@ -258,7 +267,7 @@ namespace Unhyeongung.Placement
             hasSurface = false;
             CanPlace = false;
             SetPreviewVisible(false);
-            SetStatus("배치 가능한 바닥을 가리켜 주세요.");
+            SetStatus(soilOnly ? "운현궁 안의 빈 흙바닥을 가리켜 주세요." : "배치 가능한 바닥을 가리켜 주세요.");
             return false;
         }
 
@@ -289,7 +298,8 @@ namespace Unhyeongung.Placement
                 {
                     if (other.transform.IsChildOf(root)) continue;
                     if (other.GetComponentInParent<PlacementTarget>() != null) continue;
-                    if (other.GetComponentInParent<PlacementSurface>() != null &&
+                    var support = other.GetComponentInParent<PlacementSurface>();
+                    if (support != null && (!soilOnly || support.IsSoil) &&
                         other.GetComponentInParent<FurnitureInstance>() == null) continue;
                     CanPlace = false;
                     break;

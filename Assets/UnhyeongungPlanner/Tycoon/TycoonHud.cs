@@ -5,6 +5,7 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed class TycoonHud
     {
+        private readonly Canvas canvas;
         private readonly TMP_Text status;
         private readonly TMP_Text controls;
         private readonly TMP_Text summary;
@@ -20,7 +21,7 @@ namespace Unhyeongung.Tycoon
         {
             var canvasRoot = new GameObject("Tycoon HUD", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
             canvasRoot.transform.SetParent(parent, false);
-            var canvas = canvasRoot.GetComponent<Canvas>();
+            canvas = canvasRoot.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
             var scaler = canvasRoot.GetComponent<UnityEngine.UI.CanvasScaler>();
@@ -51,6 +52,8 @@ namespace Unhyeongung.Tycoon
 
         public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string briefing, string action, bool snowy)
         {
+            if (canvas.enabled == modal) canvas.enabled = !modal;
+            if (modal) return;
             if (day != lastDay || phase != lastPhase || seconds != lastSeconds)
             {
                 lastDay = day;
@@ -70,15 +73,15 @@ namespace Unhyeongung.Tycoon
 
             summary.text = overview;
             preparation.text = phase == TycoonDayController.DayPhase.BeforeOpening ? briefing : string.Empty;
-            delivery.text = modal || placement ? string.Empty : deliveryStatus ?? string.Empty;
+            delivery.text = placement ? string.Empty : deliveryStatus ?? string.Empty;
             const string walking = "WASD  이동  ·  Space  점프  ·  마우스  시점  ·  Esc  커서 놓기";
-            controls.text = modal ? string.Empty : placement ? "Esc / Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
+            controls.text = placement ? "Esc / Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
                 : phase == TycoonDayController.DayPhase.BeforeOpening ? walking + "  ·  B  현장 상점  ·  Tab  가구 배치"
                 : phase == TycoonDayController.DayPhase.AfterClosing ? walking + "  ·  B  오늘의 정산  ·  Tab  가구 배치"
                 : phase == TycoonDayController.DayPhase.Closing ? walking + "  ·  R  퇴장 생략하고 정산"
                 : walking + "  ·  정문에서 F  입장 처리";
-            reticle.enabled = !modal && !placement && locked;
-            var hint = modal || placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
+            reticle.enabled = !placement && locked;
+            var hint = placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";
             bool changed = prompt.text != hint;
             if (changed) prompt.text = hint;
             bool contrast = snowy && hint.Length > 0;

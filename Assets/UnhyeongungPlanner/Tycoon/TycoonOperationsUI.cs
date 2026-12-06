@@ -7,7 +7,7 @@ using Unhyeongung.Placement;
 
 namespace Unhyeongung.Tycoon
 {
-    internal sealed class TycoonOperationsUI
+    internal sealed partial class TycoonOperationsUI
     {
         private static readonly Color Paper = new Color(.95f, .94f, .88f);
         private static readonly Color Muted = new Color(.69f, .76f, .73f);
@@ -15,6 +15,7 @@ namespace Unhyeongung.Tycoon
         private static readonly Color ActionColor = new Color(.19f, .33f, .28f);
         private readonly TMP_FontAsset font;
         private readonly GameObject root;
+        private readonly UnityEngine.UI.Image backdropShade;
         private readonly RectTransform shop, settlement, orders, staffPanel, closeConfirmation;
         private readonly RectTransform[] staffRows = new RectTransform[TycoonStaff.Capacity];
         private readonly TMP_Text[] assignments = new TMP_Text[TycoonStaff.Capacity];
@@ -23,7 +24,7 @@ namespace Unhyeongung.Tycoon
         private readonly UnityEngine.UI.Button hireCleaner, hireLogistics;
         private readonly TMP_Text cash, ticket, forecast, closeDetails, reportTitle, reportStats;
         private readonly UnityEngine.UI.Button[] buyButtons, placeButtons;
-        private readonly TMP_Text[] stockLabels, itemNames;
+        private readonly TMP_Text[] stockLabels;
         private readonly TMP_Text closingDetails;
         private readonly UnityEngine.UI.Button lowerTicket, raiseTicket, continueTrading;
         private readonly UnityEngine.UI.Button repairButton;
@@ -57,34 +58,22 @@ namespace Unhyeongung.Tycoon
             var backdrop = Rect(root.transform, "Backdrop", Vector2.zero, Vector2.zero);
             backdrop.anchorMin = Vector2.zero;
             backdrop.anchorMax = Vector2.one;
-            backdrop.gameObject.AddComponent<UnityEngine.UI.Image>().color = new Color(0f, 0f, 0f, .64f);
+            backdropShade = backdrop.gameObject.AddComponent<UnityEngine.UI.Image>();
 
-            shop = Panel(backdrop, "현장 상점", new Vector2(730f, 595f));
-            Text(shop, "현장 상점", -215f, 250f, 240f, 43f, 28f, Paper, TextAlignmentOptions.MidlineLeft);
-            Button(shop, "닫기 (Esc)", 263f, 250f, 140f, dismiss);
-            cash = Text(shop, "", 0f, 207f, 655f, 35f, 18f, Muted, TextAlignmentOptions.MidlineLeft);
+            shop = Panel(backdrop, "현장 상점", new Vector2(1200f, 672f));
+            Text(shop, "현장 상점", -477f, 288f, 190f, 48f, 33f, Paper, TextAlignmentOptions.MidlineLeft);
+            cash = Text(shop, "", 201f, 287f, 443f, 38f, 18f, Paper, TextAlignmentOptions.MidlineRight);
+            Button(shop, "닫기 (Esc)", 509f, 287f, 122f, dismiss);
             buyButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
             placeButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
-            itemNames = new TMP_Text[config.Catalogue.Length];
             stockLabels = new TMP_Text[config.Catalogue.Length];
-            for (int i = 0; i < config.Catalogue.Length; ++i)
-            {
-                var item = config.Catalogue[i];
-                float y = 154f - 55f * i;
-                var row = Rect(shop, item.Furniture.name, new Vector2(0f, y), new Vector2(654f, 48f));
-                row.gameObject.AddComponent<UnityEngine.UI.Image>().color = Surface;
-                itemNames[i] = Text(row, "", -188f, 11f, 244f, 26f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
-                stockLabels[i] = Text(row, "", -147f, -13f, 326f, 22f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
-                buyButtons[i] = Button(row, $"구매 {item.Price:N0}원", 110f, 0f, 151f, () => buy(item.Furniture));
-                placeButtons[i] = Button(row, "배치", 247f, 0f, 102f, () => place(item.Furniture));
-            }
-            float ticketY = -4f - 55f * (config.Catalogue.Length - 3);
-            ticketY = Mathf.Min(-185f, ticketY);
-            ticket = Text(shop, "", -202f, ticketY, 255f, 35f, 19f, Paper, TextAlignmentOptions.MidlineLeft);
-            lowerTicket = Button(shop, "−500원", -5f, ticketY, 116f, () => adjust(-1));
-            raiseTicket = Button(shop, "+500원", 120f, ticketY, 116f, () => adjust(1));
-            forecast = Text(shop, "", 0f, ticketY - 38f, 655f, 33f, 17f, Muted, TextAlignmentOptions.MidlineLeft);
-            closeDetails = Text(shop, "", 0f, -265f, 655f, 34f, 16f, Paper, TextAlignmentOptions.MidlineLeft);
+            shopCatalogue = BuildCatalogue(shop, "구매", buyButtons, placeButtons, stockLabels,
+                item => buy(item.Furniture), place);
+            ticket = Text(shop, "", -494f, -253f, 156f, 34f, 18f, Paper, TextAlignmentOptions.MidlineLeft);
+            lowerTicket = Button(shop, "−500원", -376f, -253f, 90f, () => adjust(-1));
+            raiseTicket = Button(shop, "+500원", -275f, -253f, 90f, () => adjust(1));
+            forecast = Text(shop, "", 193f, -253f, 752f, 35f, 17f, Muted, TextAlignmentOptions.MidlineRight);
+            closeDetails = Text(shop, "", 0f, -301f, 1140f, 30f, 16f, Muted, TextAlignmentOptions.MidlineLeft);
 
             closeConfirmation = Panel(backdrop, "조기 폐장", new Vector2(520f, 240f));
             Text(closeConfirmation, "오늘 영업을 마칠까요?", 0f, 76f, 460f, 42f, 26f, Paper);
@@ -101,25 +90,16 @@ namespace Unhyeongung.Tycoon
             Button(settlement, "직원 관리", 0f, -221f, 164f, showStaff);
             Button(settlement, "현장으로 돌아가기", 179f, -221f, 164f, dismiss);
 
-            orders = Panel(backdrop, "가구 주문", new Vector2(760f, 590f));
-            Text(orders, "가구 주문·배치", -207f, 251f, 265f, 40f, 27f, Paper, TextAlignmentOptions.MidlineLeft);
-            Button(orders, "정산으로 돌아가기", 247f, 251f, 174f, backToReport);
-            orderBalance = Text(orders, "", 0f, 207f, 670f, 33f, 18f, Paper, TextAlignmentOptions.MidlineLeft);
+            orders = Panel(backdrop, "가구 주문", new Vector2(1200f, 672f));
+            Text(orders, "가구 주문·배치", -427f, 288f, 290f, 48f, 33f, Paper, TextAlignmentOptions.MidlineLeft);
+            orderBalance = Text(orders, "", 163f, 287f, 438f, 38f, 18f, Paper, TextAlignmentOptions.MidlineRight);
+            Button(orders, "정산으로 돌아가기", 483f, 287f, 174f, backToReport);
             orderButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
             unloadPlaceButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
             orderLabels = new TMP_Text[config.Catalogue.Length];
-            for (int i = 0; i < config.Catalogue.Length; ++i)
-            {
-                var item = config.Catalogue[i];
-                var row = Rect(orders, item.Furniture.name, new Vector2(0f, 152f - i * 56f), new Vector2(670f, 49f));
-                row.gameObject.AddComponent<UnityEngine.UI.Image>().color = Surface;
-                Text(row, item.Furniture.DisplayName, -177f, 11f, 285f, 26f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
-                orderLabels[i] = Text(row, "", -155f, -13f, 329f, 22f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
-                orderButtons[i] = Button(row, $"주문 {item.Price:N0}원", 105f, 0f, 149f, () => placeOrder(item));
-                unloadPlaceButtons[i] = Button(row, "배치", 250f, 0f, 100f, () => place(item.Furniture));
-            }
-            orderArrival = Text(orders, "", 0f, -207f, 670f, 30f, 18f, Paper, TextAlignmentOptions.MidlineLeft);
-            Text(orders, "짐칸에서 상자를 들어 정문 밖 인수 구역에 놓으세요.", 0f, -248f, 670f, 32f, 16f, Muted,
+            orderCatalogue = BuildCatalogue(orders, "주문", orderButtons, unloadPlaceButtons, orderLabels, placeOrder, place);
+            orderArrival = Text(orders, "", 0f, -253f, 1140f, 35f, 18f, Paper, TextAlignmentOptions.MidlineLeft);
+            Text(orders, "짐칸에서 상자를 들어 정문 밖 인수 구역에 놓으세요.", 0f, -301f, 1140f, 30f, 16f, Muted,
                 TextAlignmentOptions.MidlineLeft);
 
             staffPanel = Panel(backdrop, "직원 관리", new Vector2(690f, 470f));
@@ -144,6 +124,8 @@ namespace Unhyeongung.Tycoon
 
         private void ShowPanel(RectTransform panel)
         {
+            bool catalogue = panel == shop || panel == orders;
+            backdropShade.color = new Color(0f, 0f, 0f, catalogue ? .23f : .64f);
             shop.gameObject.SetActive(panel == shop);
             settlement.gameObject.SetActive(panel == settlement);
             orders.gameObject.SetActive(panel == orders);
@@ -161,17 +143,17 @@ namespace Unhyeongung.Tycoon
 
         public void ShowShop(TycoonOperations operations, int day, string message = null)
         {
+            bool opening = !Visible || !shop.gameObject.activeSelf;
             ShowPanel(shop);
+            if (opening) SelectTab(shopCatalogue, 0);
             cash.text = $"잔액 {operations.Cash:N0}원    ·    기본 물품 설치 {operations.InstalledBasics}/{operations.RequiredCount}";
             for (int i = 0; i < config.Catalogue.Length; ++i)
             {
                 var item = config.Catalogue[i];
                 int ready = operations.Available(item.Furniture);
-                string required = item.RequiredForOpening ? " · 필수" : "";
                 string installed = operations.IsInstalled(item.Furniture) ? " · 설치됨" : "";
-                itemNames[i].text = item.Furniture.DisplayName + required + installed;
                 string blocked = operations.PurchaseBlockReason(item);
-                string stock = $"재고 {operations.Stock(item)}개 · 배치 가능 {ready}개";
+                string stock = $"상점 재고 {operations.Stock(item)} · 배치 가능 {ready}{installed}";
                 stockLabels[i].text = blocked == null ? stock : $"{stock} · {blocked}";
                 buyButtons[i].interactable = blocked == null;
                 placeButtons[i].interactable = ready > 0;
@@ -201,7 +183,9 @@ namespace Unhyeongung.Tycoon
 
         public void ShowOrders(TycoonOperations operations, TycoonDelivery delivery, int day)
         {
+            bool opening = !Visible || !orders.gameObject.activeSelf;
             ShowPanel(orders);
+            if (opening) SelectTab(orderCatalogue, 0);
             orderBalance.text = $"잔액 {operations.Cash:N0}원    ·    배송 여유 {delivery.RemainingCapacity}칸";
             orderArrival.text = $"새 주문은 {day + 1}일차 개장 중 도착합니다.";
             for (int i = 0; i < config.Catalogue.Length; ++i)

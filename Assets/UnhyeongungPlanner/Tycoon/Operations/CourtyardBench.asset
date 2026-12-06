@@ -19,4 +19,4 @@ MonoBehaviour:
   Prefab: {fileID: 2922025281674158546, guid: b347374e36b926e479d8a392bca146d5, type: 3}
   Footprint: {x: 1.46, y: 0.85, z: 0.47}
   PivotToBase: {x: 0, y: 0, z: 0}
-  Icon: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 5fc960beb780eed4d932f57a09b24094, type: 3}

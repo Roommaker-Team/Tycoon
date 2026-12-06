@@ -316,10 +316,35 @@ namespace Unhyeongung.Tycoon
             // and reach just under the raised sidewalk at the western entrance.
             floor.Face(new Vector3(-46.8f, -.01f, 24.9f), new Vector3(-46.8f, -.01f, 55.35f) + TycoonSitePlan.MapOffset,
                 new Vector3(51.4f, -.01f, 55.35f) + TycoonSitePlan.MapOffset, new Vector3(51.4f, -.01f, 24.9f), 1);
-            var mesh = AddTerrainSurface(court, "Entrance courtyard sand", floor, sand);
+            var mesh = AddTerrainSurface(court, "Entrance courtyard sand", floor, sand, isSoil: true);
             if (groundRenderer != null) MatchCourtyardProjection(court, mesh, ground.GetComponent<MeshFilter>());
 
             BuildGatehouse(config);
+        }
+
+        // The return walls join the original estate at these two world-space points.
+        private static readonly Vector3 SouthWallJoin = new(-46.6f, 0f, 10.96f);
+        private static readonly Vector3 NorthWallJoin = new(51f, 0f, 23.3f);
+
+        private static float FrontWallZ(float alongGate) => TycoonSitePlan.AuthoredGateCenter.z + GatehouseFacade +
+            Mathf.Clamp(alongGate, GatehouseSouth, GatehouseNorth) * Mathf.Tan(-GatehouseYaw * Mathf.Deg2Rad);
+
+        internal static bool IsInsideCourtyard(Bounds footprint)
+        {
+            var min = footprint.min;
+            var max = footprint.max;
+            return Inside(min.x, min.z) && Inside(max.x, min.z) && Inside(min.x, max.z) && Inside(max.x, max.z);
+
+            static bool Inside(float x, float z)
+            {
+                var offset = TycoonSitePlan.MapOffset;
+                float southT = Mathf.InverseLerp(SouthWallJoin.z, FrontWallZ(GatehouseSouth) + offset.z, z);
+                float northT = Mathf.InverseLerp(NorthWallJoin.z, FrontWallZ(GatehouseNorth) + offset.z, z);
+                float southX = SouthWallJoin.x + offset.x * southT;
+                float northX = z <= NorthWallJoin.z ? SurveyEndX : NorthWallJoin.x + offset.x * northT;
+                return x >= southX && x <= northX && z >= SurveyWallZ(x) &&
+                    z <= FrontWallZ(x - TycoonSitePlan.GateCenter.x) + offset.z;
+            }
         }
 
         private void BuildWallWalk(TycoonOperationConfig config)
@@ -332,20 +357,19 @@ namespace Unhyeongung.Tycoon
             var clay = Material(lit, "Tiled stone wall - dark fired giwa", "#4E5355");
             var ridge = Material(lit, "Tiled stone wall - half-round caps", "#696C6A");
             var entrance = TycoonSitePlan.AuthoredGateCenter;
-            float incline = Mathf.Tan(-GatehouseYaw * Mathf.Deg2Rad);
             float southCap = entrance.x + GatehouseSouth + .63f;
             float northCap = entrance.x + GatehouseNorth - .63f;
-            float southFace = entrance.z + GatehouseFacade + GatehouseSouth * incline;
-            float northFace = entrance.z + GatehouseFacade + GatehouseNorth * incline;
-            var southCorner = new Vector3(-46.6f, 0f, southFace);
-            var northCorner = new Vector3(51f, 0f, northFace);
+            float southFace = FrontWallZ(GatehouseSouth);
+            float northFace = FrontWallZ(GatehouseNorth);
+            var southCorner = new Vector3(SouthWallJoin.x, 0f, southFace);
+            var northCorner = new Vector3(NorthWallJoin.x, 0f, northFace);
             WallRun(southCorner, new Vector3(southCap, 0f, southFace));
             WallRun(new Vector3(northCap, 0f, northFace), northCorner);
             // These two ends join the original estate walls, which stay in the original world frame.
             // The return beside Noandang meets an unscaled estate tile sunk 1 cm into the sand.
             float innerRidge = config.CourtyardWallTile != null ? config.CourtyardWallTile.bounds.max.y - .01f : 1.47f;
-            WallRun(new Vector3(-46.6f, 0f, 10.96f) - TycoonSitePlan.MapOffset, southCorner, innerRidge);
-            WallRun(new Vector3(51f, 0f, 23.3f) - TycoonSitePlan.MapOffset, northCorner);
+            WallRun(SouthWallJoin - TycoonSitePlan.MapOffset, southCorner, innerRidge);
+            WallRun(NorthWallJoin - TycoonSitePlan.MapOffset, northCorner);
 
             void WallRun(Vector3 start, Vector3 end, float? targetRidge = null)
             {

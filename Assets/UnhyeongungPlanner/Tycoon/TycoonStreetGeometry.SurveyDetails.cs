@@ -77,6 +77,9 @@ namespace Unhyeongung.Tycoon
                 // Pairs of small apertures follow the outer toe of the wall, ending at each gate.
                 float drainZ = CourtFront + .54f;
                 Box(channel,(start+end)*.5f,.0125f,drainZ,end-start,.0065f,.34f);
+                var grate = boundary.gameObject.AddComponent<BoxCollider>();
+                grate.center = new Vector3((start + end) * .5f, .003f, drainZ);
+                grate.size = new Vector3(end - start, .052f, .34f);
                 var lids = SurfaceFor(stone);
                 int slabCount = Mathf.RoundToInt((end-start)/.76f);
                 float slabWidth = (end-start)/slabCount;

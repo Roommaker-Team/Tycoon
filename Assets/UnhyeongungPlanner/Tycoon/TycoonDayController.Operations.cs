@@ -33,7 +33,8 @@ namespace Unhyeongung.Tycoon
         private void ConfigureOperations()
         {
             var ground = courtyardGround.GetComponent<PlacementSurface>();
-            if (ground == null) courtyardGround.AddComponent<PlacementSurface>();
+            if (ground == null) ground = courtyardGround.AddComponent<PlacementSurface>();
+            ground.IsSoil = true;
             operations = new TycoonOperations(operationConfig, placement);
             cleaning = new TycoonCleaning(operationConfig, operations, placement, transform, worldCamera.transform);
             winterLandscape = new TycoonWinterLandscape(operationConfig, visibility, transform, worldCamera.transform);
@@ -53,6 +54,7 @@ namespace Unhyeongung.Tycoon
             staff = new TycoonStaff(operationConfig, operations, cleaning, delivery, transform, worldCamera.transform, planner.Font);
             placement.Catalogue = Array.ConvertAll(operationConfig.Catalogue, stock => stock.Furniture);
             placement.AvailableStock = operations.Available;
+            placement.RequiresExposedSoil = furniture => operations.IsKind(furniture, ItemKind.Bin);
             placement.PlacementError = operations.PlacementError;
             placement.ValidPlacementHint = operations.ValidPlacementHint;
             planner.Stages = Array.FindAll(planner.Stages, stage => stage != null && stage.BuildingName == "노안당");
@@ -187,7 +189,7 @@ namespace Unhyeongung.Tycoon
             if (Phase != DayPhase.BeforeOpening) return;
             bool bought = operations.TryBuy(furniture);
             operationsUI.ShowShop(operations, Day, bought
-                ? $"{furniture.DisplayName} 인수 완료. 오른쪽 배치 버튼을 눌러 설치하세요."
+                ? $"{furniture.DisplayName} 인수 완료. 상품 카드의 배치 버튼을 눌러 설치하세요."
                 : "현장 재고와 잔액을 확인해 주세요.");
         }
 

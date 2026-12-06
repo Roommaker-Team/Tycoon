@@ -1,3 +1,4 @@
+using Unhyeongung.Placement;
 using UnityEngine;
 using Random = System.Random;
 
@@ -103,7 +104,7 @@ namespace Unhyeongung.Tycoon
             }
             AddTerrainSurface(garden, RetainingWallColliderName, core, weathered);
             AddTerrainSurface(garden, "Raised garden bank", bank, dryBank);
-            var walkMesh = AddTerrainSurface(garden, "Lower rear walk", walk, walkMaterial);
+            var walkMesh = AddTerrainSurface(garden, "Lower rear walk", walk, walkMaterial, isSoil: true);
             if (courtyardRenderer != null)
                 MatchCourtyardProjection(garden, walkMesh, courtyard.GetComponent<MeshFilter>());
 
@@ -144,14 +145,21 @@ namespace Unhyeongung.Tycoon
             };
         }
 
-        private Mesh AddTerrainSurface(Transform parent, string name, Surface surface, Material material)
+        private Mesh AddTerrainSurface(Transform parent, string name, Surface surface, Material material, bool isSoil = false)
         {
             var mesh = surface.Mesh();
             mesh.name = name;
             if (material.IsKeywordEnabled("_DETAIL_SCALED")) mesh.RecalculateTangents();
             assets.Add(mesh);
             AddMesh(parent, mesh, material, true, name);
-            parent.Find(name).gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
+            var piece = parent.Find(name).gameObject;
+            piece.AddComponent<MeshCollider>().sharedMesh = mesh;
+            if (isSoil)
+            {
+                var support = piece.AddComponent<PlacementSurface>();
+                support.IsSoil = true;
+                support.AcceptPlacement = false;
+            }
             return mesh;
         }
 
