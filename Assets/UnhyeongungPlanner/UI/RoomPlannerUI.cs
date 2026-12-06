@@ -416,6 +416,11 @@ namespace Unhyeongung.Placement
                 Controller.RefreshEvaluation();
             }
 
+            if (Unhyeongung.UI.StageDirectionIndicator.Instance != null)
+            {
+                Unhyeongung.UI.StageDirectionIndicator.Instance.SetTarget(stage.BuildingName, stage.FocusPoint);
+            }
+
             SourceStatus = $"{stage.BuildingName} · 상단 배치 시점";
             UpdateStageCardVisuals();
             SetStageSelectOpen(false);
