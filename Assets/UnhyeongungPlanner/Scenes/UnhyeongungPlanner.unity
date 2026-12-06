@@ -2247,6 +2247,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &15189170
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -3552,6 +3553,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &25645683
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -6113,6 +6115,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &47161779
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -7356,6 +7359,62 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 53874100}
   m_Mesh: {fileID: 5477282552290579051, guid: e9f70e02bb4f41346898befd5e892a66, type: 3}
+--- !u!1 &53975399
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 53975401}
+  - component: {fileID: 53975400}
+  m_Layer: 0
+  m_Name: indicater
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &53975400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 53975399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 788e79314ab4e8a498114f6ee138fa4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.UI.StageDirectionIndicator
+  TargetCamera: {fileID: 0}
+  PlayerTransform: {fileID: 0}
+  Font: {fileID: 11400000, guid: f00695ab15e444a41b6426299ef10223, type: 2}
+  CurrentStageName: "\uB178\uC548\uB2F9"
+  TargetTransform: {fileID: 0}
+  TargetWorldPosition: {x: -33.32, y: 1.15, z: -9.34}
+  VerticalOffset: 2.2
+  UseHorizontalDistance: 1
+  EdgePadding: 76
+  ArrivalDistance: 4
+  HideWhenArrived: 0
+  SmoothSpeed: 16
+--- !u!4 &53975401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 53975399}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.97534, y: 6.76214, z: 7.1971}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &54755131
 GameObject:
   m_ObjectHideFlags: 0
@@ -7886,6 +7945,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &64672182
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -9835,6 +9895,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &81604895
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -10333,6 +10394,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &84105138
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -11200,6 +11262,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &90342748
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -12372,6 +12435,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &96528129
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -15366,6 +15430,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &102349880
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -17856,6 +17921,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &123025895
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -23301,6 +23367,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &169401298
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -23428,6 +23495,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &170490307
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -33803,6 +33871,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &251880316
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -37913,6 +37982,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &276259680
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -39848,6 +39918,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &288304914
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -40450,6 +40521,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &298195607
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -46088,6 +46160,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &344895856
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -52606,6 +52679,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &407369619
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -53219,6 +53293,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &412902777
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -56691,6 +56766,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &441832510
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -57187,6 +57263,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &447468206
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -58651,6 +58728,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &456338235
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -74067,6 +74145,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &564584812
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -74805,6 +74884,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &568725883
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -76077,6 +76157,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &574833565
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -80470,6 +80551,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &601414968
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -80629,6 +80711,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &603208472
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -82770,6 +82853,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &622913058
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -87948,6 +88032,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &658770854
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -92375,6 +92460,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &698725549
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -93291,6 +93377,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &705355192
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -95455,6 +95542,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &719199354
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -96173,6 +96261,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &729280437
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -99891,6 +99980,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &761484384
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -103125,6 +103215,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &782525252
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -103583,6 +103674,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &785881850
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -105791,6 +105883,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &808217269
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -108182,6 +108275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &825546672
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -113874,6 +113968,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &872205883
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -119793,6 +119888,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &922941525
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -119952,6 +120048,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &923419570
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -122305,6 +122402,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &937395362
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -125195,6 +125293,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &968816672
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -128614,6 +128713,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &990575152
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -132102,6 +132202,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1014984523
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -134949,6 +135050,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1039717912
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -140038,6 +140140,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1089965393
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -143539,6 +143642,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1121215992
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -148406,6 +148510,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1159967999
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -150033,6 +150138,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1170543020
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -150305,6 +150411,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1171948800
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -150995,6 +151102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1179068837
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -151414,6 +151522,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1180924574
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -155645,6 +155754,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1224212086
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -155998,6 +156108,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1226293380
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -168208,6 +168319,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1314797216
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -169961,6 +170073,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1333011218
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -179287,6 +179400,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1374874611
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -179994,6 +180108,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1377270918
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -180492,6 +180607,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1380352849
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -183923,6 +184039,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1408532093
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -184317,6 +184434,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1411585035
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -185595,6 +185713,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1420309753
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -187575,6 +187694,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1433627983
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -189212,6 +189332,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1450266115
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -193869,6 +193990,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1483492726
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -194979,6 +195101,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1489699130
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -196097,7 +196220,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1498006398}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.091400908, y: 0.905516426, z: -0.251121930, w: 0.329581026}
+  m_LocalRotation: {x: 0.09140091, y: 0.90551645, z: -0.25112194, w: 0.32958102}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -196152,6 +196275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1499280764
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -199942,6 +200066,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1529864015
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -213284,6 +213409,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1633492847
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -213701,6 +213827,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1639180963
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -215908,6 +216035,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1657202970
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -218889,6 +219017,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1679712020
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -219450,6 +219579,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1681929205
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -220349,6 +220479,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1690634857
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -226215,6 +226346,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1728937461
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -227446,6 +227578,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1736717506
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -227959,6 +228092,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1741720582
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -229391,6 +229525,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1752569062
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -230081,6 +230216,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1757650486
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -238072,6 +238208,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1825637742
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -243739,6 +243876,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1864979607
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -246122,6 +246260,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1881414798
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -249477,6 +249616,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1908055082
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -256311,6 +256451,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1950303569
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -257436,6 +257577,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1961808005
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -257911,6 +258053,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &1965117244
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -264828,6 +264971,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &2006167498
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -265132,6 +265276,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &2008050140
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -272377,6 +272522,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &2060661876
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -274649,6 +274795,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &2078164496
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -278031,6 +278178,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Placement.PlacementSurface
   AcceptPlacement: 1
+  IsSoil: 0
 --- !u!64 &2112662657
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -280713,6 +280861,195 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2129633204}
   m_Mesh: {fileID: 3518897900096643589, guid: 401c0185ef15fdc4d8d6e811b89c43ae, type: 3}
+--- !u!114 &2130012301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298024999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84dbebc4952e4bd0bae20a444b2d849d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Tycoon.TycoonDayController
+  operationConfig: {fileID: 11400000, guid: 9d382198eb9fda84bbb247996718d2cd, type: 2}
+  courtyardGround: {fileID: 1190075401}
+  tourEntranceDoors:
+  - {fileID: 636877205}
+  - {fileID: 1856684334}
+  tourEntranceWall: {fileID: 1408195114}
+  tourEntranceCollision: {fileID: 1408195112}
+  tourOpenWall: {fileID: 4300000, guid: d60f1bbfa66777d42a9d975486c38254, type: 2}
+  tourOpenCollision: {fileID: 4300000, guid: d60f1bbfa66777d42a9d975486c38254, type: 2}
+  tourSiteSign: {fileID: 1169209196}
+  playerStart: {x: -6.65, y: 0.18, z: 55.54}
+  startYaw: 180
+  gateTarget: {fileID: 2130012304}
+  openingSeconds: 240
+  walkSpeed: 3.5
+  stepHeight: 0.4
+  jumpHeight: 0.75
+  lookSensitivity: 0.12
+  interactionDistance: 3.2
+--- !u!1 &2130012302
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2130012303}
+  - component: {fileID: 2130012304}
+  m_Layer: 0
+  m_Name: Main Gate Interaction
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2130012303
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130012302}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.65, y: 1.22, z: 52.62}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1298025002}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &2130012304
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130012302}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.8, y: 2.2, z: 4.4}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!65 &2130012322
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 851975622}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.56, y: 1.48, z: 44.69}
+  m_Center: {x: 52.15, y: 0.73, z: 0.975}
+--- !u!65 &2130012323
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1016962255}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 98.79, y: 1.48, z: 0.56}
+  m_Center: {x: 2.775, y: 0.73, z: -21.35}
+--- !u!65 &2130012324
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2093229862}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.56, y: 1.48, z: 32.35}
+  m_Center: {x: -46.6, y: 0.73, z: -5.195}
+--- !u!65 &2130012325
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 871942028}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 6.62, y: 1.48, z: 0.56}
+  m_Center: {x: -24.28, y: 0.73, z: 9.06}
+--- !u!65 &2130012326
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 871942028}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.7, y: 1.48, z: 0.56}
+  m_Center: {x: -45.25, y: 0.73, z: 9.06}
 --- !u!1 &2131003022
 GameObject:
   m_ObjectHideFlags: 0
@@ -282470,199 +282807,13 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2146902451}
   m_Mesh: {fileID: -7737038509994102502, guid: ebd75fa6f2366a446b3d719a2a7353d2, type: 3}
---- !u!114 &2130012301
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1298024999}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 84dbebc4952e4bd0bae20a444b2d849d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Unhyeongung.Tycoon.TycoonDayController
-  playerStart: {x: -6.65, y: 0.18, z: 55.54}
-  startYaw: 180
-  gateTarget: {fileID: 2130012304}
-  openingSeconds: 240
-  walkSpeed: 3.5
-  lookSensitivity: 0.12
-  interactionDistance: 3.2
-  operationConfig: {fileID: 11400000, guid: 9d382198eb9fda84bbb247996718d2cd, type: 2}
-  courtyardGround: {fileID: 1190075401}
-  tourEntranceDoors:
-  - {fileID: 636877205}
-  - {fileID: 1856684334}
-  tourEntranceWall: {fileID: 1408195114}
-  tourEntranceCollision: {fileID: 1408195112}
-  tourOpenWall: {fileID: 4300000, guid: d60f1bbfa66777d42a9d975486c38254, type: 2}
-  tourOpenCollision: {fileID: 4300000, guid: d60f1bbfa66777d42a9d975486c38254, type: 2}
-  tourSiteSign: {fileID: 1169209196}
---- !u!1 &2130012302
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2130012303}
-  - component: {fileID: 2130012304}
-  m_Layer: 0
-  m_Name: Main Gate Interaction
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2130012303
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2130012302}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.65, y: 1.22, z: 52.62}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1298025002}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2130012304
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2130012302}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 2.8, y: 2.2, z: 4.4}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!65 &2130012322
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 851975622}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.56, y: 1.48, z: 44.69}
-  m_Center: {x: 52.15, y: 0.73, z: 0.975}
---- !u!65 &2130012323
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1016962255}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 98.79, y: 1.48, z: 0.56}
-  m_Center: {x: 2.775, y: 0.73, z: -21.35}
---- !u!65 &2130012324
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2093229862}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.56, y: 1.48, z: 32.35}
-  m_Center: {x: -46.6, y: 0.73, z: -5.195}
---- !u!65 &2130012325
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 871942028}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 6.62, y: 1.48, z: 0.56}
-  m_Center: {x: -24.28, y: 0.73, z: 9.06}
---- !u!65 &2130012326
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 871942028}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 2.70, y: 1.48, z: 0.56}
-  m_Center: {x: -45.25, y: 0.73, z: 9.06}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 575959299}
   - {fileID: 1498006401}
+  - {fileID: 53975401}
   - {fileID: 1298025002}
   - {fileID: 21381298}
   - {fileID: 1343581816}
