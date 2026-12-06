@@ -60,7 +60,7 @@ namespace Unhyeongung.Tycoon
         {
             operationsUI = new TycoonOperationsUI(transform, planner.Font, operationConfig, HideOperations,
                 Purchase, PlaceStock, AdjustTicket, RepairRoof, ShowOrders, ShowSettlement, OrderFurniture,
-                ShowStaff, HireStaff, ChangeStaffRole, ChangeStaffZone);
+                ShowStaff, HireStaff, ChangeStaffRole, ChangeStaffZone, BeginClosing);
             PrepareWeather();
         }
 
@@ -83,7 +83,11 @@ namespace Unhyeongung.Tycoon
             cleaning.TickPlayerWork(delta, Phase != DayPhase.Closing && !IsInPlacement &&
                 !operationsUI.Visible && Cursor.lockState == CursorLockMode.Locked, interactionDistance);
             if (Phase == DayPhase.Open) staff.Tick(delta);
-            if (Phase != DayPhase.Closing || visitors.InsideCount != 0) return;
+            if (Phase == DayPhase.Closing && visitors.InsideCount == 0) FinishClosing();
+        }
+
+        private void FinishClosing()
+        {
             Phase = DayPhase.AfterClosing;
             SetTourEntranceOpen(false);
             ShowOperations();
@@ -91,7 +95,13 @@ namespace Unhyeongung.Tycoon
 
         private bool HandleOperationsInput(Keyboard keys)
         {
-            if (keys != null && keys.bKey.wasPressedThisFrame)
+            if (Phase == DayPhase.Closing && keys != null && keys.rKey.wasPressedThisFrame)
+            {
+                visitors.FinishDepartures();
+                FinishClosing();
+                return true;
+            }
+            if (keys != null && keys.bKey.wasPressedThisFrame && !PlacementController.IsTypingInUI())
             {
                 if (operationsUI.Visible) HideOperations();
                 else ShowOperations();
@@ -205,6 +215,7 @@ namespace Unhyeongung.Tycoon
         private void BeginClosing()
         {
             if (Phase != DayPhase.Open) return;
+            if (operationsUI.ConfirmingClose) HideOperations();
             RemainingOpenSeconds = 0f;
             Phase = DayPhase.Closing;
             visitors.Close();

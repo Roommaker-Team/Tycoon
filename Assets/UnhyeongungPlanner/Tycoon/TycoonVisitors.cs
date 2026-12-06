@@ -116,6 +116,12 @@ namespace Unhyeongung.Tycoon
             }
         }
 
+        public void FinishDepartures()
+        {
+            for (int i = touring.Count - 1; i >= 0; --i) Remove(touring, i);
+            for (int i = dismissed.Count - 1; i >= 0; --i) Remove(dismissed, i);
+        }
+
         public void Tick(float delta, bool open)
         {
             if (open && visitorRoster.Length > 0 && spawned < todayDemand && waiting.Count < config.QueueCapacity)

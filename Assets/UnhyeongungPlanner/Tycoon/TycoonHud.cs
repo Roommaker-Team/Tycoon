@@ -75,6 +75,7 @@ namespace Unhyeongung.Tycoon
             controls.text = modal ? string.Empty : placement ? "Tab  1인칭으로 돌아가기  ·  WASD  부감 이동"
                 : phase == TycoonDayController.DayPhase.BeforeOpening ? walking + "  ·  B  현장 상점  ·  Tab  가구 배치"
                 : phase == TycoonDayController.DayPhase.AfterClosing ? walking + "  ·  B  오늘의 정산  ·  Tab  가구 배치"
+                : phase == TycoonDayController.DayPhase.Closing ? walking + "  ·  R  퇴장 생략하고 정산"
                 : walking + "  ·  정문에서 F  입장 처리";
             reticle.enabled = !modal && !placement && locked;
             var hint = modal || placement ? string.Empty : locked ? action ?? string.Empty : "클릭  1인칭 조작 다시 시작";

@@ -150,7 +150,7 @@ namespace Unhyeongung.Placement
             return null;
         }
 
-        static bool IsTypingInUI()
+        internal static bool IsTypingInUI()
         {
             var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             if (selected == null) return false;

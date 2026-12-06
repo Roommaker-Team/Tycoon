@@ -96,8 +96,11 @@ namespace Unhyeongung.Tycoon
 
         private void Update()
         {
-            AdvanceClock(Time.deltaTime);
-            TickOperations(Time.deltaTime);
+            if (!operationsUI.ConfirmingClose)
+            {
+                AdvanceClock(Time.deltaTime);
+                TickOperations(Time.deltaTime);
+            }
             var keys = Keyboard.current;
             if (HandleOperationsInput(keys))
             {
@@ -239,7 +242,7 @@ namespace Unhyeongung.Tycoon
 
         private string GatePrompt() => Phase switch
         {
-            DayPhase.BeforeOpening => operations.CanOpen(Day) ? "E  정문에서 개장" : "B  현장 상점 · 기본 물품을 설치하면 개장할 수 있습니다.",
+            DayPhase.BeforeOpening => operations.CanOpen(Day) ? "E  정문에서 개장" : operations.MissingBasicsPrompt(),
             DayPhase.Open => visitors.CanAdmit ? $"F  입장 처리 ({operations.TicketPrice:N0}원)   ·   E  폐장" : "대기 손님이 도착하면 F로 입장   ·   E  폐장",
             DayPhase.Closing => "관람객이 퇴장 중입니다.",
             _ => "E  퇴근하고 다음 날 시작"
@@ -259,7 +262,8 @@ namespace Unhyeongung.Tycoon
                     Phase = DayPhase.Open;
                     break;
                 case DayPhase.Open:
-                    BeginClosing();
+                    operationsUI.ShowCloseConfirmation(Mathf.CeilToInt(RemainingOpenSeconds), visitors.QueueCount);
+                    SetCursorLocked(false);
                     break;
                 case DayPhase.AfterClosing:
                     if (operations.Report == null) return;

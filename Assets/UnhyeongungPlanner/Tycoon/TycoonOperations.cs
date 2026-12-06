@@ -12,6 +12,7 @@ namespace Unhyeongung.Tycoon
             public int Day, Admitted, AdmissionRevenue, Purchases, Repairs, StaffCosts, Cash, Forecast;
         }
 
+        public const int MinTicketPrice = 500, MaxTicketPrice = 6000;
         private readonly TycoonOperationConfig config;
         private readonly PlacementController placement;
         private readonly Dictionary<FurnitureDefinition, int> owned = new Dictionary<FurnitureDefinition, int>();
@@ -34,7 +35,7 @@ namespace Unhyeongung.Tycoon
             {
                 int installed = 0;
                 foreach (var item in config.Catalogue)
-                    if (item.RequiredForOpening && CountPlaced(item.Furniture) > 0 && Owned(item.Furniture) > 0)
+                    if (item.RequiredForOpening && IsInstalled(item.Furniture))
                         installed++;
                 return installed;
             }
@@ -57,20 +58,31 @@ namespace Unhyeongung.Tycoon
         public int Stock(TycoonOperationConfig.StockItem item) =>
             item.Stock - (localPurchases.TryGetValue(item.Furniture, out int count) ? count : 0);
         public int Available(FurnitureDefinition furniture) => Mathf.Max(0, Owned(furniture) - CountPlaced(furniture, true));
-        public bool CanBuy(TycoonOperationConfig.StockItem item)
+        public string PurchaseBlockReason(TycoonOperationConfig.StockItem item)
         {
-            if (Stock(item) <= 0 || Cash < item.Price) return false;
-            if (item.RequiredForOpening) return true;
+            if (Stock(item) <= 0) return "품절";
+            if (Cash < item.Price) return $"{item.Price - Cash:N0}원 부족";
+            if (item.RequiredForOpening) return null;
             int reserve = 0;
             foreach (var basic in config.Catalogue)
                 if (basic.RequiredForOpening && Owned(basic.Furniture) == 0) reserve += basic.Price;
-            return Cash - item.Price >= reserve;
+            return Cash - item.Price < reserve ? $"필수품에 {reserve:N0}원 필요" : null;
         }
+        public bool IsInstalled(FurnitureDefinition furniture) => Owned(furniture) > 0 && CountPlaced(furniture) > 0;
+
+        public string MissingBasicsPrompt()
+        {
+            var missing = new List<string>();
+            foreach (var item in config.Catalogue)
+                if (item.RequiredForOpening && !IsInstalled(item.Furniture)) missing.Add(item.Furniture.DisplayName);
+            return $"B  현장 상점 · 남은 물품 {missing.Count}개 · {string.Join(", ", missing)}";
+        }
+
         public bool CanOpen(int day) => day > 1 || InstalledBasics >= RequiredCount;
 
         public bool TryBuy(FurnitureDefinition furniture)
         {
-            if (furniture == null || !items.TryGetValue(furniture, out var item) || !CanBuy(item)) return false;
+            if (furniture == null || !items.TryGetValue(furniture, out var item) || PurchaseBlockReason(item) != null) return false;
             localPurchases[furniture] = item.Stock - Stock(item) + 1;
             ReceiveFurniture(furniture);
             Cash -= item.Price;
@@ -95,7 +107,7 @@ namespace Unhyeongung.Tycoon
 
         public void AdjustAdmission(int direction)
         {
-            TicketPrice = Mathf.Clamp(TicketPrice + direction * 500, 500, 6000);
+            TicketPrice = Mathf.Clamp(TicketPrice + direction * 500, MinTicketPrice, MaxTicketPrice);
         }
 
         public void Open(int day) => OpeningDemand = Forecast(day);

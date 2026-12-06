@@ -15,7 +15,7 @@ namespace Unhyeongung.Tycoon
         private static readonly Color ActionColor = new Color(.19f, .33f, .28f);
         private readonly TMP_FontAsset font;
         private readonly GameObject root;
-        private readonly RectTransform shop, settlement, orders, staffPanel;
+        private readonly RectTransform shop, settlement, orders, staffPanel, closeConfirmation;
         private readonly RectTransform[] staffRows = new RectTransform[TycoonStaff.Capacity];
         private readonly TMP_Text[] assignments = new TMP_Text[TycoonStaff.Capacity];
         private readonly UnityEngine.UI.Button[] changeZoneButtons = new UnityEngine.UI.Button[TycoonStaff.Capacity];
@@ -23,7 +23,9 @@ namespace Unhyeongung.Tycoon
         private readonly UnityEngine.UI.Button hireCleaner, hireLogistics;
         private readonly TMP_Text cash, ticket, forecast, closeDetails, reportTitle, reportStats;
         private readonly UnityEngine.UI.Button[] buyButtons, placeButtons;
-        private readonly TMP_Text[] stockLabels;
+        private readonly TMP_Text[] stockLabels, itemNames;
+        private readonly TMP_Text closingDetails;
+        private readonly UnityEngine.UI.Button lowerTicket, raiseTicket, continueTrading;
         private readonly UnityEngine.UI.Button repairButton;
         private readonly TMP_Text repairStatus;
         private readonly TMP_Text orderBalance, orderArrival;
@@ -32,11 +34,12 @@ namespace Unhyeongung.Tycoon
         private readonly TycoonOperationConfig config;
 
         public bool Visible => root.activeSelf;
+        public bool ConfirmingClose => Visible && closeConfirmation.gameObject.activeSelf;
 
         public TycoonOperationsUI(Transform parent, TMP_FontAsset font, TycoonOperationConfig config,
             Action dismiss, Action<FurnitureDefinition> buy, Action<FurnitureDefinition> place, Action<int> adjust, Action repair,
             Action showOrders, Action backToReport, Action<TycoonOperationConfig.StockItem> placeOrder,
-            Action showStaff, Action<TycoonStaff.Role> hire, Action<int> changeRole, Action<int> changeZone)
+            Action showStaff, Action<TycoonStaff.Role> hire, Action<int> changeRole, Action<int> changeZone, Action confirmClose)
         {
             this.font = font;
             this.config = config;
@@ -62,6 +65,7 @@ namespace Unhyeongung.Tycoon
             cash = Text(shop, "", 0f, 207f, 655f, 35f, 18f, Muted, TextAlignmentOptions.MidlineLeft);
             buyButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
             placeButtons = new UnityEngine.UI.Button[config.Catalogue.Length];
+            itemNames = new TMP_Text[config.Catalogue.Length];
             stockLabels = new TMP_Text[config.Catalogue.Length];
             for (int i = 0; i < config.Catalogue.Length; ++i)
             {
@@ -69,19 +73,24 @@ namespace Unhyeongung.Tycoon
                 float y = 154f - 55f * i;
                 var row = Rect(shop, item.Furniture.name, new Vector2(0f, y), new Vector2(654f, 48f));
                 row.gameObject.AddComponent<UnityEngine.UI.Image>().color = Surface;
-                string flag = item.RequiredForOpening ? " · 필수" : "";
-                Text(row, item.Furniture.DisplayName + flag, -188f, 8f, 244f, 23f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
-                stockLabels[i] = Text(row, "", -147f, -12f, 326f, 20f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
+                itemNames[i] = Text(row, "", -188f, 11f, 244f, 26f, 17f, Paper, TextAlignmentOptions.MidlineLeft);
+                stockLabels[i] = Text(row, "", -147f, -13f, 326f, 22f, 14f, Muted, TextAlignmentOptions.MidlineLeft);
                 buyButtons[i] = Button(row, $"구매 {item.Price:N0}원", 110f, 0f, 151f, () => buy(item.Furniture));
                 placeButtons[i] = Button(row, "배치", 247f, 0f, 102f, () => place(item.Furniture));
             }
             float ticketY = -4f - 55f * (config.Catalogue.Length - 3);
             ticketY = Mathf.Min(-185f, ticketY);
             ticket = Text(shop, "", -202f, ticketY, 255f, 35f, 19f, Paper, TextAlignmentOptions.MidlineLeft);
-            Button(shop, "−500원", -5f, ticketY, 116f, () => adjust(-1));
-            Button(shop, "+500원", 120f, ticketY, 116f, () => adjust(1));
+            lowerTicket = Button(shop, "−500원", -5f, ticketY, 116f, () => adjust(-1));
+            raiseTicket = Button(shop, "+500원", 120f, ticketY, 116f, () => adjust(1));
             forecast = Text(shop, "", 0f, ticketY - 38f, 655f, 33f, 17f, Muted, TextAlignmentOptions.MidlineLeft);
             closeDetails = Text(shop, "", 0f, -265f, 655f, 34f, 16f, Paper, TextAlignmentOptions.MidlineLeft);
+
+            closeConfirmation = Panel(backdrop, "조기 폐장", new Vector2(520f, 240f));
+            Text(closeConfirmation, "오늘 영업을 마칠까요?", 0f, 76f, 460f, 42f, 26f, Paper);
+            closingDetails = Text(closeConfirmation, "", 0f, 7f, 476f, 76f, 18f, Paper);
+            continueTrading = Button(closeConfirmation, "계속 영업 (Esc)", -108f, -76f, 184f, dismiss);
+            Button(closeConfirmation, "지금 폐장", 108f, -76f, 184f, confirmClose);
 
             settlement = Panel(backdrop, "일일 정산", new Vector2(600f, 560f));
             reportTitle = Text(settlement, "", 0f, 211f, 490f, 49f, 31f, Paper);
@@ -133,35 +142,54 @@ namespace Unhyeongung.Tycoon
             Hide();
         }
 
+        private void ShowPanel(RectTransform panel)
+        {
+            shop.gameObject.SetActive(panel == shop);
+            settlement.gameObject.SetActive(panel == settlement);
+            orders.gameObject.SetActive(panel == orders);
+            staffPanel.gameObject.SetActive(panel == staffPanel);
+            closeConfirmation.gameObject.SetActive(panel == closeConfirmation);
+            root.SetActive(true);
+        }
+
+        public void ShowCloseConfirmation(int seconds, int waiting)
+        {
+            ShowPanel(closeConfirmation);
+            closingDetails.text = $"남은 시간 {seconds / 60:00}:{seconds % 60:00} · 대기 {waiting}명\n폐장하면 오늘 추가 입장을 받지 않습니다.";
+            continueTrading.Select();
+        }
+
         public void ShowShop(TycoonOperations operations, int day, string message = null)
         {
-            root.SetActive(true);
-            shop.gameObject.SetActive(true);
-            settlement.gameObject.SetActive(false);
-            orders.gameObject.SetActive(false);
-            staffPanel.gameObject.SetActive(false);
+            ShowPanel(shop);
             cash.text = $"잔액 {operations.Cash:N0}원    ·    기본 물품 설치 {operations.InstalledBasics}/{operations.RequiredCount}";
             for (int i = 0; i < config.Catalogue.Length; ++i)
             {
                 var item = config.Catalogue[i];
                 int ready = operations.Available(item.Furniture);
-                stockLabels[i].text = $"현장 재고 {operations.Stock(item)}개 · 배치 가능 {ready}개";
-                buyButtons[i].interactable = operations.CanBuy(item);
+                string required = item.RequiredForOpening ? " · 필수" : "";
+                string installed = operations.IsInstalled(item.Furniture) ? " · 설치됨" : "";
+                itemNames[i].text = item.Furniture.DisplayName + required + installed;
+                string blocked = operations.PurchaseBlockReason(item);
+                string stock = $"재고 {operations.Stock(item)}개 · 배치 가능 {ready}개";
+                stockLabels[i].text = blocked == null ? stock : $"{stock} · {blocked}";
+                buyButtons[i].interactable = blocked == null;
                 placeButtons[i].interactable = ready > 0;
             }
+            lowerTicket.interactable = operations.TicketPrice > TycoonOperations.MinTicketPrice;
+            raiseTicket.interactable = operations.TicketPrice < TycoonOperations.MaxTicketPrice;
             ticket.text = $"입장료 {operations.TicketPrice:N0}원";
             int expected = operations.Forecast(day);
-            forecast.text = $"예상 방문 {expected}명   ·   예상 입장 수익 {expected * operations.TicketPrice:N0}원";
+            string attendance = day == 1
+                ? $"첫날 방문객 {expected}명 고정 · 둘째 날부터 입장료에 따라 변동"
+                : $"예상 방문 {expected}명";
+            forecast.text = $"{attendance}   ·   예상 입장 수익 {expected * operations.TicketPrice:N0}원";
             closeDetails.text = message ?? "구매한 물품은 바로 배치할 수 있습니다. 설치 후 정문에서 개장하세요.";
         }
 
         public void ShowReport(TycoonOperations.DailyReport report, bool roofDamaged)
         {
-            root.SetActive(true);
-            shop.gameObject.SetActive(false);
-            settlement.gameObject.SetActive(true);
-            orders.gameObject.SetActive(false);
-            staffPanel.gameObject.SetActive(false);
+            ShowPanel(settlement);
             reportTitle.text = $"{report.Day}일차 정산";
             repairStatus.text = roofDamaged
                 ? (report.Cash >= config.RoofRepairCost ? "노안당 기와 파손" : "노안당 기와 파손 · 수리비 부족")
@@ -173,11 +201,7 @@ namespace Unhyeongung.Tycoon
 
         public void ShowOrders(TycoonOperations operations, TycoonDelivery delivery, int day)
         {
-            root.SetActive(true);
-            shop.gameObject.SetActive(false);
-            settlement.gameObject.SetActive(false);
-            orders.gameObject.SetActive(true);
-            staffPanel.gameObject.SetActive(false);
+            ShowPanel(orders);
             orderBalance.text = $"잔액 {operations.Cash:N0}원    ·    추가 주문 가능 {delivery.RemainingCapacity}개";
             orderArrival.text = $"새 주문은 {day + 1}일차 개장 중 도착합니다.";
             for (int i = 0; i < config.Catalogue.Length; ++i)
@@ -192,11 +216,7 @@ namespace Unhyeongung.Tycoon
 
         public void ShowStaff(TycoonOperations operations, TycoonStaff staff)
         {
-            root.SetActive(true);
-            shop.gameObject.SetActive(false);
-            settlement.gameObject.SetActive(false);
-            orders.gameObject.SetActive(false);
-            staffPanel.gameObject.SetActive(true);
+            ShowPanel(staffPanel);
             staffBalance.text = $"잔액 {operations.Cash:N0}원    ·    1인 고용비 {config.StaffHiringCost:N0}원    ·    직원 {staff.Team.Count}/{TycoonStaff.Capacity}명";
             staffEmpty.gameObject.SetActive(staff.Team.Count == 0);
             hireCleaner.interactable = hireLogistics.interactable = staff.CanHire;

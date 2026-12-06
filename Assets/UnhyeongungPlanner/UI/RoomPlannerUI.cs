@@ -122,7 +122,7 @@ namespace Unhyeongung.Placement
 
             bool isVerification = SceneManager.GetActiveScene().name == "InteractionVerification";
             if (ShowStageSelectOnStart && !isVerification && Stages != null && Stages.Length > 0)
-                SetStageSelectOpen(true);
+                ShowStageSelect(open: true, canDismiss: currentStageIndex >= 0);
             else if (plannerHudRoot != null)
                 plannerHudRoot.gameObject.SetActive(true);
         }
@@ -165,7 +165,7 @@ namespace Unhyeongung.Placement
                 SetFullCatalogueOpen(false);
                 return;
             }
-            if (stageModalRoot != null && stageModalRoot.gameObject.activeSelf && currentStageIndex >= 0)
+            if (stageCloseButton != null && stageCloseButton.gameObject.activeInHierarchy)
             {
                 SetStageSelectOpen(false);
             }
@@ -378,7 +378,9 @@ namespace Unhyeongung.Placement
             stageModalRoot.gameObject.SetActive(false);
         }
 
-        public void SetStageSelectOpen(bool open)
+        public void SetStageSelectOpen(bool open) => ShowStageSelect(open, canDismiss: true);
+
+        void ShowStageSelect(bool open, bool canDismiss)
         {
             if (stageModalRoot == null) return;
             if (open)
@@ -393,7 +395,7 @@ namespace Unhyeongung.Placement
                 plannerHudRoot.gameObject.SetActive(!open);
 
             if (stageCloseButton != null)
-                stageCloseButton.gameObject.SetActive(currentStageIndex >= 0);
+                stageCloseButton.gameObject.SetActive(canDismiss);
 
             if (open) UpdateStageCardVisuals();
         }
