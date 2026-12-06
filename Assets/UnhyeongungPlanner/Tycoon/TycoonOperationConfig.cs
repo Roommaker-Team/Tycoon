@@ -36,7 +36,7 @@ namespace Unhyeongung.Tycoon
         [Min(1)] public int QueueCapacity = 12;
         public StockItem[] Catalogue = Array.Empty<StockItem>();
         public GameObject[] VisitorPrefabs = Array.Empty<GameObject>();
-        public Vector3 QueueHead = new Vector3(-23.5f, 0f, 15.4f);
+        public Vector3 QueueHead = TycoonSitePlan.GateCenter + new Vector3(-1.25f, .155f, 2.85f);
         public Vector3[] TourRoute = Array.Empty<Vector3>();
         public Vector3 RestArea = new Vector3(-41.5f, 0f, -8f);
         public Vector3 SignArea = new Vector3(-40f, 0f, -9.7f);
@@ -53,6 +53,7 @@ namespace Unhyeongung.Tycoon
         public Texture2D CourtyardSand;
         public Mesh CourtyardWallTile;
         public Texture2D PalaceTimber;
+        public Texture2D PalaceGatePlaque;
         public Texture2D StreetLeafSpray, StreetBark, HedgeLeaves;
         public Texture2D FacadeGranite, ClayBrick, PrecastPanels, MineralPlaster;
         public Texture2D FacadeGraniteNormal, ClayBrickNormal, PrecastPanelsNormal, MineralPlasterNormal;
@@ -65,12 +66,23 @@ namespace Unhyeongung.Tycoon
         public Vector3 InteriorStop;
         public Vector3 SlipperStation, RestrictedSpot, TouchSpot, RoofPatch;
         public TycoonDeliveryVehicle DeliveryTruck;
-        public Vector3 DeliveryStart = new Vector3(-36.5f, 0f, 18.65f);
-        public Vector3 DeliveryParking = new Vector3(-28f, 0f, 18.65f);
-        public Vector3 DeliveryHandoff = new Vector3(-33.2f, 0f, 18.65f);
+        [SerializeField, Tooltip("Metres north of the public gate along Samil-daero.")]
+        private float deliveryStartStation = -36f;
+        [SerializeField, Tooltip("Metres north of the public gate along Samil-daero.")]
+        private float deliveryParkingStation = -17f;
+        public Vector3 DeliveryStart => DeliveryLanePoint(deliveryStartStation);
+        public Vector3 DeliveryParking => DeliveryLanePoint(deliveryParkingStation);
+        public Vector3 DeliveryHandoff = TycoonSitePlan.GateCenter + new Vector3(-21.5f, .156f, 2.65f);
         [Min(0f)] public float DeliveryDelay = 12f;
         [Min(1)] public int StaffHiringCost = 8000;
         [Min(1)] public int RoofRepairCost = 8000;
         [Range(0f, 1f)] public float LaterRoofDamageChance = .12f;
+
+        private static Vector3 DeliveryLanePoint(float station)
+        {
+            float streetZ = TycoonSitePlan.StreetLocal(TycoonSitePlan.GateCenter).z + station;
+            float laneX = TycoonSitePlan.LaneX(streetZ, true, 0);
+            return TycoonSitePlan.StreetPoint(new Vector3(laneX, .017f, streetZ));
+        }
     }
 }

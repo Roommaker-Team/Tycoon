@@ -6,7 +6,7 @@ namespace Unhyeongung.Tycoon
     {
         private void BuildDuksungCampus()
         {
-            var campus = Group("Duksung Unhyeon campus and Kyungwoon School");
+            var campus = StreetGroup("Duksung Unhyeon campus and Kyungwoon School");
             Span(campus, paving, -37f, 82f, -92f, -46f, .05f, .28f);
 
             // The south path beside Noandang (-42.5, -18.5) sees the two near wings
@@ -47,11 +47,18 @@ namespace Unhyeongung.Tycoon
             }
             Flush(campus);
             BuildSchoolNeighbourhood();
+            // The elementary school's stepped footprint runs behind the Western House, along a different axis.
+            var elementary = SurveyGroup("Unhyeon Elementary School");
+            elementary.localPosition = new Vector3(-25.6f, 0f, -82.4f);
+            elementary.localRotation = Quaternion.Euler(0f, 22.6f, 0f);
+            SchoolWing(elementary, 0f, 0f, 36.5f, 10.4f, 3, lightStone);
+            SchoolWing(elementary, 12.65f, 7.55f, 11.2f, 4.7f, 3, lightStone, raisedBase: .18f);
+            Flush(elementary);
         }
 
         private void BuildSchoolNeighbourhood()
         {
-            var edge = Group("Gyodong school edge and Ikseon low roofs");
+            var edge = StreetGroup("Gyodong school edge and Ikseon low roofs");
             // At the east courtyard the back of the grounds is seen past the four-storey wing.
             // Layer the more distant school building behind lower alley-facing houses.
             SchoolWing(null, 99f, -81f, 21f, 11f, 3, lightStone);

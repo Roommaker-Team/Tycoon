@@ -34,7 +34,9 @@ namespace Unhyeongung.Tycoon
         private const float WalkSpeed = 2.1f;
         private const float WorkSeconds = 1.6f;
         private static readonly int Walking = Animator.StringToHash("Walking");
-        private static readonly Bounds GateArea = new Bounds(new Vector3(-26.8f, .2f, 13.9f), new Vector3(12f, 1.1f, 8f));
+        // Cover the sidewalk and the autumn leaf patch inside the gatehouse, through its wall collection point.
+        private static readonly Bounds GateArea = new Bounds(TycoonSitePlan.GateCenter + new Vector3(0f, .2f, -2.65f),
+            new Vector3(12f, 1.1f, 11f));
         private static readonly Bounds CourtyardArea = new Bounds(new Vector3(-41.4f, .1f, -8.9f), new Vector3(9.6f, 1.2f, 11f));
         private static readonly Bounds PorchArea = new Bounds(new Vector3(-36.15f, 1.03f, -8.12f), new Vector3(2.45f, .66f, 3.35f));
         private readonly List<Employee> team = new List<Employee>(Capacity);
@@ -246,10 +248,10 @@ namespace Unhyeongung.Tycoon
 
         private Vector3 Home(Employee employee, int index)
         {
-            if (employee.Role == Role.Delivery) return config.DeliveryHandoff + new Vector3(-.7f, 0f, .95f + .65f * index);
+            if (employee.Role == Role.Delivery) return config.DeliveryHandoff + new Vector3(-1.15f - .65f * index, 0f, -.25f);
             return employee.CleaningZone switch
             {
-                Zone.Gate => new Vector3(-25.25f - .65f * index, 0, 13.46f),
+                Zone.Gate => TycoonSitePlan.GateCenter + new Vector3(.75f + .65f * index, 0f, -3.8f),
                 Zone.Courtyard => new Vector3(-42.15f - .65f * index, 0, -10.8f),
                 _ => new Vector3(-36.7f + .42f * index, .942f, -8.23f)
             };

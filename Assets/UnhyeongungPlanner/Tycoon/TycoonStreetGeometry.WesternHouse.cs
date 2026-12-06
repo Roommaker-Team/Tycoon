@@ -4,15 +4,15 @@ namespace Unhyeongung.Tycoon
 {
     internal sealed partial class TycoonStreetGeometry
     {
-        // This terrace sits outside the playable rear wall. Align the veranda with Norakdang's
-        // yard in the game layout, where the palace buildings run on a different axis to the street.
+        // The villa sits east of the palace on a terrace behind Norakdang.
         private void BuildWesternHouse()
         {
-            const float centerX = 20f, centerZ = -34f;
+            const float centerX = -10.4f, centerZ = -37.6f;
             const float terrace = 1.45f;
-            var garden = Group("Yangwan hillside behind Norakdang");
-            float[] xs = { 4f, 9f, 14f, 21f, 27f, 32f, 37f };
-            float[] zs = { -48f, -43f, -39f, -34f, BankJoinZ };
+            var garden = SurveyGroup("Yangwan hillside behind Norakdang");
+            float[] xs = { centerX - 16f, centerX - 11f, centerX - 6f, centerX + 1f, centerX + 7f, centerX + 12f, centerX + 17f };
+            float joinZ = BankJoinZ - TycoonSitePlan.MapOffset.z;
+            float[] zs = { centerZ - 14f, centerZ - 9f, centerZ - 5f, centerZ, joinZ };
             var soil = SurfaceFor(planting);
             for (int x = 0; x + 1 < xs.Length; ++x)
                 for (int z = 0; z + 1 < zs.Length; ++z)
@@ -20,13 +20,13 @@ namespace Unhyeongung.Tycoon
                         Ground(xs[x + 1], zs[z + 1]), Ground(xs[x + 1], zs[z]), 1);
             Flush(garden);
 
-            AddBoundaryTree(garden, Ground(6.4f, -32.1f), 2, 8f, .86f, .85f);
-            AddBoundaryTree(garden, Ground(12.4f, -25.6f), 0, 126f, .88f, .92f);
-            AddBoundaryTree(garden, Ground(22.8f, -23.9f), 1, 49f, .80f, .84f);
-            AddBoundaryTree(garden, Ground(32.6f, -30.6f), 2, 174f, 1.10f, 1.15f);
-            AddBoundaryTree(garden, Ground(8.7f, -39f), 0, 241f, .94f, .86f);
+            AddBoundaryTree(garden, Ground(-24f, -35.7f), 2, 8f, .86f, .85f);
+            AddBoundaryTree(garden, Ground(-18f, -29.2f), 0, 126f, .88f, .92f);
+            AddBoundaryTree(garden, Ground(-7.6f, -27.5f), 1, 49f, .80f, .84f);
+            AddBoundaryTree(garden, Ground(2.2f, -34.2f), 2, 174f, 1.10f, 1.15f);
+            AddBoundaryTree(garden, Ground(-21.7f, -42.6f), 0, 241f, .94f, .86f);
 
-            var house = Group("Unhyeongung Western House");
+            var house = SurveyGroup("Unhyeongung Western House");
             house.localPosition = new Vector3(centerX, terrace, centerZ);
             house.localRotation = Quaternion.Euler(0f, 28f, 0f);
             var render = Material(lightStone.shader, "Yangwan washed cement render", "#EBE8E0",
@@ -90,7 +90,11 @@ namespace Unhyeongung.Tycoon
 
             Vector3 Ground(float x, float z)
             {
-                if (z > BankJoinZ) return new Vector3(x, SurveyBankY(x, z), z);
+                if (z >= joinZ)
+                {
+                    var world = new Vector3(x, 0f, z) + TycoonSitePlan.MapOffset;
+                    return new Vector3(x, SurveyBankY(world.x, world.z), z);
+                }
                 float cross = Mathf.InverseLerp(17f, 5f, Mathf.Abs(x - centerX));
                 float depth = Mathf.InverseLerp(13f, 5.8f, Mathf.Abs(z - centerZ));
                 return new Vector3(x, .018f + terrace * Mathf.SmoothStep(0f, 1f, cross * depth), z);
@@ -129,6 +133,10 @@ namespace Unhyeongung.Tycoon
                 var upperA = Corner(i, width - 1.22f, length - 1.24f, eave + 2.04f);
                 var upperB = Corner(next, width - 1.22f, length - 1.24f, eave + 2.04f);
                 roof.Face(a, b, upperB, upperA, 1);
+                // Close the exposed strip between the mansard and the top of the cornice.
+                var corniceA = Corner(i, width + .35f, length + .40f, eave + .06f);
+                var corniceB = Corner(next, width + .35f, length + .40f, eave + .06f);
+                SurfaceFor(concrete).Face(a, corniceA, corniceB, b, 1);
             }
             Roof(slate, 0f, eave + 2.04f, 0f, width - 1.22f, length - 1.24f, .82f, snowRoof: true);
             foreach (float z in new[] { -4.8f, 0f, 4.8f })

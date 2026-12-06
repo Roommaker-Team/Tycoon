@@ -39,8 +39,9 @@ namespace Unhyeongung.Tycoon
 
         private void BuildSkHub()
         {
-            var block = Group("SK Hub-inspired mixed-use facade");
+            var block = StreetGroup("SK Hub-inspired mixed-use facade");
             const float front = -81.2f, z = -7f, width = 25f;
+            block.localPosition = Vector3.right * (WestCurb(z) + 70f);
             const float floorHeight = 2.92f;
             const int floors = 11;
             float parapet = 4.22f + floors * floorHeight;
@@ -101,8 +102,9 @@ namespace Unhyeongung.Tycoon
 
         private void BuildWelfareCenter()
         {
-            var block = Group("Seoul Senior Welfare Center-inspired facade");
+            var block = StreetGroup("Seoul Senior Welfare Center-inspired facade");
             const float front = -82.3f, z = 36f, width = 29f;
+            block.localPosition = Vector3.right * (WestCurb(z) + 70f);
             const float floorHeight = 3.11f;
             const int bays = 8, upperFloors = 4;
             const float entranceZ = 42.2f;
@@ -228,7 +230,7 @@ namespace Unhyeongung.Tycoon
 
         private void BuildUrbanBlocks()
         {
-            NearBuilding("Seoul Building - north of the gate", -30.5f, 69.5f, 18.5f, 16.8f, 6, masonry, 1, -1f);
+            NearBuilding("Seoul Building - north of the gate", -34.6f, 81.45f, 18.5f, 16.8f, 6, masonry, 1, -1f);
             BuildDuksungCampus();
             BuildWesternHouse();
             BuildNakwonArcade();
@@ -239,19 +241,22 @@ namespace Unhyeongung.Tycoon
             BuildDistrict("Jonggak and Gwancheol-dong", -124f, -188f, 80f, 81f, 4, 14.7f);
             BuildDistrict("Eastern Jongno streets", 77f, -165f, 87f, 78f, 5, 13.7f);
             BuildDistrict("Euljiro shops below the skyline", -27f, -250f, 177f, 73f, 6, 15.8f);
-            BuildDistrict("Anguk west of Samil-daero", -112f, 122f, 69f, 44f, 7, 12.3f);
-            BuildDistrict("Anguk east of Samil-daero", -23f, 122f, 46f, 44f, 10, 11.8f);
-            BuildDistrict("Unni-dong and Yulgok-ro", 49f, 82f, 95f, 56f, 8, 14.5f, behindFlowerCourt: true);
+            BuildDistrict("Anguk west of Samil-daero", -112f, 160f, 69f, 44f, 7, 12.3f);
+            BuildDistrict("Anguk east of Samil-daero", -23f, 160f, 46f, 44f, 10, 11.8f);
+            BuildDistrict("Unni-dong and Yulgok-ro", 49f, 82f, 95f, 48f, 8, 14.5f, northOfEstate: true);
             BuildDistrict("West of Samil-daero", -150f, 14f, 59f, 100f, 9, 14.2f);
         }
 
         private void BuildNakwonArcade()
         {
-            var arcade = Group("Nakwon Arcade - raised over Samil-daero");
+            var arcade = StreetGroup("Nakwon Arcade - raised over Samil-daero");
             const float x = -42f, z = -132f;
-            Box(asphalt, -60f, -.28f, -116f, 20.0f, .26f, 44.0f);
-            Line(paint, -65f, -108f, -.014f, .13f, 37.5f);
-            Line(yellow, -60f, -108f, -.014f, .13f, 37.5f);
+            float southWest = WestCurb(RoadSouthEnd), southEast = EastCurb(RoadSouthEnd);
+            Box(asphalt, (southWest + southEast) * .5f, -.28f, -134f, southEast - southWest, .26f, 26f);
+            foreach (bool palaceSide in new[] { true, false })
+                for (int divider = 1; divider <= 2; divider++)
+                    Line(paint, Mathf.Lerp(TycoonSitePlan.CurbX(RoadSouthEnd, palaceSide),
+                        TycoonSitePlan.MedianEdgeX(RoadSouthEnd, palaceSide), divider / 3f), -134f, -.014f, .105f, 26f);
             foreach (float columnX in new[] { -72.5f, -47.5f, -34f, -21.0f, -9f })
             {
                 Box(concrete, columnX, -.16f, z + 9f, 1.34f, 4.87f, 1.42f);
@@ -269,9 +274,9 @@ namespace Unhyeongung.Tycoon
         }
 
         private void BuildDistrict(string label, float centerX, float centerZ, float width, float depth, int seed,
-            float maximumHeight, bool behindFlowerCourt = false)
+            float maximumHeight, bool northOfEstate = false)
         {
-            var district = Group(label);
+            var district = StreetGroup(label);
             var layout = new System.Random(seed);
             var walls = new[] { distantLight, distantStone, masonry, lightStone, concrete, granite, brick };
             var roofs = new[] { slate, greenRoof, metal, dustyRoof };
@@ -288,11 +293,9 @@ namespace Unhyeongung.Tycoon
                 float w = widthStep * Variation(layout, .55f, .85f);
                 float d = depthStep * Variation(layout, .52f, .82f);
                 float h = Variation(layout, 3.65f, maximumHeight);
-                // The first urban lot shares the northern edge of the palace grounds. Its
-                // frontage starts beyond the passage gallery and the strip behind its wall.
-                if (behindFlowerCourt && x + w * .5f > ReturnWest && x - w * .5f < PassageEast &&
-                    z - d * .5f < LandingBack + .3f)
-                    z = LandingBack + 4.8f + d * .5f;
+                // The palace and Kim Seung-hyeon house occupy the north end of the block.
+                if (northOfEstate && z - d * .5f < 87f)
+                    continue;
                 Material wall = walls[layout.Next(walls.Length)];
                 Material roof = roofs[layout.Next(roofs.Length)];
                 Box(wall, x, -.10f, z, w, h, d);
@@ -328,6 +331,8 @@ namespace Unhyeongung.Tycoon
             surface.Face(b, nearPeak, farPeak, c, 1);
             surface.Triangle(a, nearPeak, b, 1);
             surface.Triangle(d, c, farPeak, 1);
+            // The projecting eave is visible from the street. Snow only coats the slopes.
+            SurfaceFor(material).Face(a, b, c, d, 1);
         }
 
         private static float Variation(System.Random random, float min, float max) =>

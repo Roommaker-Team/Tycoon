@@ -9,17 +9,16 @@ namespace Unhyeongung.Tycoon
 
         private void BuildSchoolFrontage(Material sidewalk)
         {
-            var frontage = Group("Samil-daero schools and Gyodong gate");
+            var frontage = StreetGroup("Samil-daero schools and Gyodong gate");
             var timber = Material(metal.shader, "Stained school fence slats", "#614438", smoothness: .19f);
             var iron = Material(metal.shader, "Painted school gate iron", "#313938", smoothness: .38f);
             var enamel = Material(metal.shader, "School history panel enamel", "#E9DEBB", smoothness: .26f);
             var brass = Material(metal.shader, "School gate bronze", "#B29A66", smoothness: .39f);
 
-            // The existing 3.5 m footway ends at -94. Keep its grade and stop short of
-            // the first arcade column at -123. The apron stays on the school's side.
-            Span(frontage, sidewalk, -50f, -46.5f, -120.7f, -94f, .155f, .45f);
-            Span(frontage, curb, -50.11f, -49.89f, -120.7f, -94f, .177f, .23f);
-            Span(frontage, sidewalk, -46.5f, SchoolWallX, -119f, -30f, .155f, .26f);
+            // The curved Samil sidewalk continues as far as the arcade; fill only the apron behind it.
+            var apron = new Surface();
+            RoadBand(apron, -119f, -30f, EastBack, z => Mathf.Max(SchoolWallX, EastBack(z)), .155f, .155f);
+            AddTerrainSurface(frontage, "School pavement apron", apron, sidewalk);
             Span(frontage, paving, SchoolWallX, -37f, -119f, -30f, .075f, .22f);
             Span(frontage, sidewalk, SchoolWallX, -36.97f, -51f, -46f, .15f, .21f);
             Span(frontage, sidewalk, SchoolWallX, -36.97f, SchoolGateZ - 3.2f, SchoolGateZ + 3.2f, .15f, .21f);

@@ -1,99 +1,37 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Unhyeongung.Tycoon
 {
     internal sealed partial class TycoonStreetGeometry
     {
-        // The two field views (7995 and 8038) look along the same wall in opposite directions.
-        // A specimen pine stands on the yard side of the decorated run, with a grove behind it.
-        private const float CourtFront = 23.3f, CourtBack = 32.35f;
+        private const float CourtFront = 23.3f;
         private const float CourtWest = -17.612f, CourtEast = 18.933f;
         private const float GateOneEast = -14.290f, GateTwoWest = 5.644f, GateTwoEast = 8.966f;
-        private const float PassageWest = 8.60f, PassageEast = 17.66f, PassageX = 14.25f;
-        private const float PassageZ = 50.90f, LandingBack = 59.85f, GateHalfBay = 1.661f;
-        private const float ReturnWest = 3.80f, ReturnFront = 55.45f;
-        private readonly List<GameObject> surveyFrontSections = new();
-        private BoxCollider formerFrontCollider;
-
-        internal float ForecourtInteriorDistance(Vector3 feet)
-        {
-            if (formerFrontCollider == null || formerFrontCollider.enabled) return float.NegativeInfinity;
-            // Overlap the original court through the gates so the street mix does not rise at the seam.
-            float along = Mathf.Min(feet.x - CourtWest, CourtEast - feet.x);
-            float across = Mathf.Min(feet.z + 21f, CourtBack - feet.z);
-            float east = Mathf.Lerp(CourtEast, PassageEast, Mathf.InverseLerp(CourtBack, PassageZ, feet.z));
-            float extension = Mathf.Min(Mathf.Min(feet.x - PassageWest, east - feet.x),
-                Mathf.Min(feet.z - CourtFront, LandingBack - feet.z));
-            float galleryReturn = Mathf.Min(Mathf.Min(feet.x - ReturnWest, PassageEast - feet.x),
-                Mathf.Min(feet.z - ReturnFront, LandingBack - feet.z));
-            return Mathf.Max(Mathf.Min(along, across), Mathf.Max(extension, galleryReturn));
-        }
 
         private void BuildSurveyDetails(TycoonOperationConfig config, Texture2D woodGrain)
         {
             BuildRetainingDoorAndBench(config, woodGrain);
-            var frontage = GameObject.Find("/Environment/Estate Perimeter/Street frontage");
-            if (frontage == null || !frontage.TryGetComponent<BoxCollider>(out var original)) return;
-            var sample = frontage.GetComponentInChildren<MeshRenderer>();
-            if (sample == null) return;
-            var tileMesh = config.CourtyardWallTile != null ? config.CourtyardWallTile :
-                sample.GetComponent<MeshFilter>().sharedMesh;
-
             var court = Group("Surveyed forecourt");
-            var boundary = new GameObject("Estate Perimeter").transform;
-            boundary.SetParent(court, false);
-            var wallMaterial = sample.sharedMaterial;
-            // Replace only complete tile bays. Keep the grey wall at either end of the flower wall.
-            foreach (Transform tile in frontage.transform)
-            {
-                float edge = tile.localPosition.x;
-                if (edge <= CourtWest + .02f || edge > CourtEast + .02f || !tile.gameObject.activeSelf) continue;
-                surveyFrontSections.Add(tile.gameObject);
-                tile.gameObject.SetActive(false);
-            }
-            var originalBounds = original.bounds;
-            if (original.enabled)
-            {
-                formerFrontCollider = original;
-                original.enabled = false;
-                StopWall(originalBounds.min.x, CourtWest, CourtFront, originalBounds.max.y);
-                StopWall(CourtEast, originalBounds.max.x, CourtFront, originalBounds.max.y);
-            }
+            var stone = Material(granite.shader, "Flower wall granite plinth", "#DBD6C5", config.FacadeGranite);
+            BuildFlowerWallGrove(config, court);
+            BuildForecourtSpecimenPine(config, court, stone);
+
+            // Photos 7993, 7995 and 8038 show the flower wall at the far edge of the open yard.
+            // The surviving Noandang boundary uses the same stone wall mesh and material.
+            var source = GameObject.Find("/Environment/Estate Perimeter/Street wall below the gate");
+            var sample = source != null ? source.GetComponentInChildren<MeshRenderer>() : null;
+            var tileMesh = config.CourtyardWallTile;
+            if (tileMesh == null && sample != null) tileMesh = sample.GetComponent<MeshFilter>().sharedMesh;
+            if (tileMesh == null) return;
+            var wallMaterial = sample != null ? sample.sharedMaterial : stone;
+            var boundary = GroupUnder(court, "Estate Perimeter");
             var positiveX = Vector3.right;
             TileRun(new Vector3(GateOneEast, 0f, CourtFront), positiveX, GateTwoWest - GateOneEast, 1.32f);
             TileRun(new Vector3(GateTwoEast, 0f, CourtFront), positiveX, CourtEast - GateTwoEast, 1.32f);
             StopWall(GateOneEast, GateTwoWest, CourtFront, 1.94f);
             StopWall(GateTwoEast, CourtEast, CourtFront, 1.94f);
 
-            TileRun(new Vector3(CourtWest, 0f, CourtBack), positiveX, PassageWest - CourtWest, 1.32f);
-            StopWall(CourtWest, PassageWest, CourtBack, 1.94f);
-            foreach (float x in new[] { CourtWest, CourtEast })
-            {
-                bool decorated = x == CourtEast;
-                TileRun(new Vector3(x, 0f, CourtFront), Vector3.forward, CourtBack - CourtFront, decorated ? 1.32f : 1f);
-                var side = boundary.gameObject.AddComponent<BoxCollider>();
-                float height = decorated ? 1.95f : 1.48f;
-                side.center = new Vector3(x, height / 2f - .01f, (CourtFront + CourtBack) * .5f);
-                side.size = new Vector3(.28f, height, CourtBack - CourtFront + .24f);
-            }
-            var elbow = new Vector3(CourtEast, 0f, CourtBack);
-            var gateRight = new Vector3(PassageEast, 0f, PassageZ);
-            var gateLeft = new Vector3(PassageWest, 0f, PassageZ);
-            var eastRun = (gateRight - elbow).normalized;
-            var eastInward = Vector3.Cross(eastRun, Vector3.up);
-            WallRun(elbow, gateRight, true);
-            var returnCorner = new Vector3(PassageWest, 0f, ReturnFront);
-            WallRun(new Vector3(PassageWest, 0f, CourtBack), returnCorner, false);
-            WallRun(new Vector3(ReturnWest, 0f, ReturnFront), returnCorner, false);
-            WallRun(new Vector3(ReturnWest, 0f, ReturnFront), new Vector3(ReturnWest, 0f, LandingBack), false);
-            WallRun(gateLeft, new Vector3(PassageX - GateHalfBay, 0f, PassageZ), true);
-            WallRun(new Vector3(PassageX + GateHalfBay, 0f, PassageZ), gateRight, true);
-            WallRun(gateRight, new Vector3(PassageEast, 0f, LandingBack), false);
-            WallRun(new Vector3(ReturnWest, 0f, LandingBack), new Vector3(PassageEast, 0f, LandingBack), false);
-            BuildCourtGround(court, config);
             var mortar = Material(granite.shader, "Flower wall lime mortar", "#E3D4B9", config.MineralPlaster);
-            var stone = Material(granite.shader, "Flower wall granite plinth", "#DBD6C5", config.FacadeGranite);
             var timber = Material(granite.shader, "Gate weathered posts", "#B9A08C", woodGrain);
             timber.SetTextureScale("_BaseMap", new Vector2(3.8f, 1.55f));
             var channel = Material(granite.shader, "Flower wall channel bed", "#39372F");
@@ -101,50 +39,9 @@ namespace Unhyeongung.Tycoon
                 MakeFlowerWallTexture(), .09f);
             DressWall(GateOneEast, GateTwoWest);
             DressWall(GateTwoEast, CourtEast);
-            // IMG_8038 looks towards geographic north (6°). The inner faces of the eastern
-            // and northern returns lead the eye toward Gye-dong across the planted boundary.
-            DressReturn(new Vector3(CourtEast, 0f, CourtFront), Vector3.forward, Vector3.left, CourtBack - CourtFront);
-            DressReturn(new Vector3(PassageWest, 0f, CourtBack), Vector3.left, Vector3.back, PassageWest - CourtWest);
-            DressReturn(elbow, eastRun, eastInward, Vector3.Distance(elbow, gateRight));
-            DressReturn(new Vector3(PassageX - GateHalfBay, 0f, PassageZ), Vector3.left, Vector3.back,
-                PassageX - GateHalfBay - PassageWest, true);
-            DressReturn(gateRight, Vector3.left, Vector3.back, PassageEast - PassageX - GateHalfBay, true);
-            BuildForecourtDrain(new Vector3(CourtEast, 0f, CourtFront), elbow, Vector3.left, stone, channel);
-            BuildForecourtDrain(elbow, gateRight, eastInward, stone, channel);
             BuildCourtGate(boundary, (CourtWest + GateOneEast) * .5f, timber, stone);
             BuildCourtGate(boundary, (GateTwoWest + GateTwoEast) * .5f, timber, stone);
             Flush(boundary);
-            var passage = new GameObject("Flower wall north passage").transform;
-            passage.SetParent(court, false);
-            BuildCourtGate(passage, PassageX, timber, stone, PassageZ, 1);
-            BuildPassageThreshold(passage, timber, woodGrain);
-            Flush(passage);
-            BuildRearPassageGallery(court, stone, woodGrain);
-            BuildFlowerWallGrove(config, court);
-            BuildForecourtSpecimenPine(config, court, stone);
-
-            void DressReturn(Vector3 start, Vector3 along, Vector3 inward, float length, bool slateBay = false)
-            {
-                int sections = Mathf.Max(1, Mathf.RoundToInt(length / 3.32227f));
-                float width = length / sections;
-                for (int i = 0; i < sections; i++)
-                {
-                    var centre = start + along * ((i + .5f) * width) + inward * .147f;
-                    var a = centre + inward * .016f - along * (width / 2f - .005f);
-                    var b = a + along * (width - .010f);
-                    // The design is tiled horizontally in its own UV space independent of orientation.
-                    if (Vector3.Dot(Vector3.Cross(b - a, Vector3.up), inward) < 0f) (a, b) = (b, a);
-                    var edge = SurfaceFor(stone);
-                    var lip = inward * .025f + Vector3.up * .012f;
-                    var top = Vector3.up * .185f;
-                    int axis = Mathf.Abs(along.z) > Mathf.Abs(along.x) ? 0 : 2;
-                    edge.Face(a + lip, b + lip, b + lip + top, a + lip + top, axis);
-                    edge.Face(a + lip + top, b + lip + top, b + lip + top - inward * .065f,
-                        a + lip + top - inward * .065f, 1);
-                    AddPanel(a, b, slateBay ? 3 : (i + 1) % 3);
-                }
-            }
-
             void AddPanel(Vector3 a, Vector3 b, int design)
             {
                 var panel = new Surface();
@@ -208,18 +105,6 @@ namespace Unhyeongung.Tycoon
                 stop.center=new Vector3((from+to)*.5f,height*.5f-.005f,z);
                 stop.size=new Vector3(to-from,height+.01f,.28f);
             }
-            void WallRun(Vector3 from, Vector3 to, bool decorated)
-            {
-                var delta = to - from;
-                var along = delta.normalized;
-                float height = decorated ? 1.94f : 1.48f;
-                TileRun(from, along, delta.magnitude, decorated ? 1.32f : 1f);
-                var seam = new GameObject("Estate Perimeter");
-                seam.transform.SetParent(boundary, false);
-                seam.transform.localPosition = (from + to) * .5f + Vector3.up * (height * .5f - .005f);
-                seam.transform.localRotation = Quaternion.LookRotation(Vector3.Cross(along, Vector3.up));
-                seam.AddComponent<BoxCollider>().size = new Vector3(delta.magnitude + .04f, height + .01f, .28f);
-            }
         }
 
         private void BuildFlowerWallGrove(TycoonOperationConfig config, Transform court)
@@ -241,7 +126,7 @@ namespace Unhyeongung.Tycoon
             grove.Add(new Vector3(29.55f, .04f, 31.04f), 8036, 8.32f, 3.52f);
             grove.Add(new Vector3(7.86f, .04f, 44.20f), 8037, 8.80f, 3.64f);
             grove.Add(new Vector3(26.40f, .04f, 48.55f), 8038, 9.55f, 4.21f);
-            grove.Add(new Vector3(20.2f, .04f, 56.6f), 7993, 7.65f, 3.16f);
+            grove.Add(new Vector3(20.2f, .04f, 46.6f), 7993, 7.65f, 3.16f);
             grove.Finish(group);
 
             void GardenPine(float x, float z, float height, float radius, int seed)
@@ -368,28 +253,6 @@ namespace Unhyeongung.Tycoon
                 Mathf.Abs(Mathf.Repeat(x+pitch*.5f,pitch)-pitch*.5f);
         }
 
-        private void BuildCourtGround(Transform court, TycoonOperationConfig config)
-        {
-            var ground = GameObject.Find("Heritage Ground");
-            var renderer = ground != null ? ground.GetComponent<MeshRenderer>() : null;
-            var floor = renderer != null ? renderer.sharedMaterial :
-                Material(granite.shader, "Compacted forecourt sand", "#FAF5E8", config.CourtyardSand);
-            var top = new Surface();
-            GroundBay(CourtWest - .12f, PassageWest - .12f, PassageWest - .12f, CourtFront - .24f, CourtBack);
-            GroundBay(PassageWest - .12f, CourtEast + .12f, CourtEast + .12f, CourtFront - .24f, CourtBack);
-            GroundBay(PassageWest - .12f, CourtEast + .12f, PassageEast + .12f, CourtBack, PassageZ);
-            GroundBay(PassageWest - .12f, PassageEast + .12f, PassageEast + .12f, PassageZ, LandingBack + .12f);
-            GroundBay(ReturnWest - .12f, PassageWest - .12f, PassageWest - .12f, ReturnFront, LandingBack + .12f);
-            Mesh mesh = AddTerrainSurface(court,"Open forecourt sand",top,floor);
-            if (renderer != null) MatchCourtyardProjection(court,mesh,ground.GetComponent<MeshFilter>());
-
-            void GroundBay(float left, float nearRight, float farRight, float fromZ, float toZ)
-            {
-                top.Face(new Vector3(left, .012f, fromZ), new Vector3(left, .012f, toZ),
-                    new Vector3(farRight, .012f, toZ), new Vector3(nearRight, .012f, fromZ), 1);
-            }
-        }
-
         private void BuildCourtGate(Transform boundary, float x, Material timber, Material footing,
             float gateZ = CourtFront, int openSide = -1)
         {
@@ -407,6 +270,7 @@ namespace Unhyeongung.Tycoon
             Box(timber,x,2.05f,gateZ,3.45f,.22f,.33f,boundary);
             Box(timber,x,2.25f,gateZ,3.62f,.13f,.67f);
             var roof=SurfaceFor(slate,snowRoof:true);
+            var fascia=SurfaceFor(slate);
             var underside=SurfaceFor(timber);
             var down=Vector3.down*.085f;
             const int strips=36;
@@ -416,23 +280,21 @@ namespace Unhyeongung.Tycoon
                     {
                         var a=RoofPoint(col,row,side);var b=RoofPoint(col+1,row,side);
                         var c=RoofPoint(col+1,row+1,side);var d=RoofPoint(col,row+1,side);
-                        if(side<0)roof.Face(a,d,c,b,1);else roof.Face(a,b,c,d,1);
-                        if(side<0)underside.Face(b+down,c+down,d+down,a+down,1);
-                        else underside.Face(d+down,c+down,b+down,a+down,1);
+                        roof.FaceToward(Vector3.up,a,d,c,b,1);
+                        underside.FaceToward(Vector3.down,a+down,b+down,c+down,d+down,1);
                         if(col%3==0)
                         {
                             var bottom=down+Vector3.down*.045f;
                             var width=Vector3.right*.07f;
-                            underside.Face(a+down,a+bottom,d+bottom,d+down,0);
-                            underside.Face(a+bottom,a+bottom+width,d+bottom+width,d+bottom,1);
-                            underside.Face(d+down+width,d+bottom+width,a+bottom+width,a+down+width,0);
+                            underside.FaceToward(Vector3.left,a+down,a+bottom,d+bottom,d+down,0);
+                            underside.FaceToward(Vector3.down,a+bottom,a+bottom+width,d+bottom+width,d+bottom,1);
+                            underside.FaceToward(Vector3.right,d+down+width,d+bottom+width,a+bottom+width,a+down+width,0);
+                            if(row==0)underside.FaceToward(Vector3.forward*side,a+down,a+bottom,a+bottom+width,a+down+width,2);
                         }
-                        if(col==0)underside.Face(a,d,d+down,a+down,0);
-                        if(col==strips-1)underside.Face(c,b,b+down,c+down,0);
+                        if(col==0)underside.FaceToward(Vector3.left,a,d,d+down,a+down,0);
+                        if(col==strips-1)underside.FaceToward(Vector3.right,c,b,b+down,c+down,0);
                         if(row==0)
-                        {
-                            if(side<0)roof.Face(b,a,a+down,b+down,2);else roof.Face(a,b,b+down,a+down,2);
-                        }
+                            fascia.FaceToward(Vector3.forward*side,a,b,b+down,a+down,2);
                     }
             Box(slate,x,2.90f,gateZ,3.74f,.12f,.23f,snowRoof:true);
             Vector3 RoofPoint(int col,int row,int side)
@@ -478,11 +340,5 @@ namespace Unhyeongung.Tycoon
             Flush(bench);
         }
 
-        private void RestoreSurveyDetails()
-        {
-            if(formerFrontCollider!=null)formerFrontCollider.enabled=true;
-            foreach(var tile in surveyFrontSections)
-                if(tile!=null)tile.SetActive(true);
-        }
     }
 }

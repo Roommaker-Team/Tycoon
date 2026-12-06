@@ -29,8 +29,6 @@ namespace Unhyeongung.Tycoon
         private static readonly Vector3 SouthView = new Vector3(-41.5f, 0f, -12.65f);
         private static readonly Vector3 NorthView = new Vector3(-40.55f, 0f, -6.45f);
         private static readonly Vector3 WestTurn = new Vector3(-42.05f, 0f, -12.85f);
-        private static readonly Vector3 GatePhotoPoint = new Vector3(-21.75f, 0f, 12.8f);
-        private static readonly Vector3 GateFacade = new Vector3(-19.9f, 2.3f, 14.1f);
         private static readonly Vector3[] HallViews =
         {
             Building, new Vector3(-3.98f, 4.2f, -4.13f), new Vector3(31.11f, 4.4f, 2.86f)
@@ -65,8 +63,11 @@ namespace Unhyeongung.Tycoon
             {
                 if (i > 0) AddCourtyardWalk(stops, route[i - 1], route[i], lateralOffset, ref wantsPhoto);
                 stops.Add(new Stop(route[i], i == 0 ? Action.Discard : Action.Walk));
-                if (i != 0 || group || variant != 2 || !Clear(route[i], GatePhotoPoint)) continue;
-                stops.Add(new Stop(GatePhotoPoint, Action.Photograph, GateFacade));
+                // The second stop is inside the gate, where a visitor can step aside and photograph it.
+                if (i != 1 || group || variant != 2) continue;
+                var photoPoint = route[i] + new Vector3(1.4f, 0f, -.65f);
+                if (!CanWalkLevel(route[i], photoPoint)) continue;
+                stops.Add(new Stop(photoPoint, Action.Photograph, TycoonSitePlan.GateCenter + Vector3.up * 2.3f));
                 stops.Add(new Stop(route[i]));
             }
             stops.Add(new Stop(court));

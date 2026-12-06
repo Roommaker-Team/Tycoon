@@ -16,16 +16,16 @@ namespace Unhyeongung.Tycoon
         // Keep the back court low between Irodang and the taller Yulgok-ro frontage.
         private void BuildNorthernCourtyard()
         {
-            var court = Group("Yeongnodang roofs beyond Irodang");
+            var court = SurveyGroup("Yeongnodang roofs beyond Irodang");
             var wood = Material(slate.shader, "North court weathered timber", "#60483C");
-            NorthCourtWing(wood, .25f, 36.2f, 13.8f, 4.0f, 2.73f);
-            NorthCourtWing(wood, 29.4f, 43.1f, 19.2f, 5.3f, 3.37f);
-            NorthCourtWing(wood, 44.2f, 36.7f, 11.8f, 4.4f, 2.92f);
+            NorthCourtWing(wood, 60.5f, 14f, 15.8f, 4f, 2.73f);
+            NorthCourtWing(wood, 65.7f, 3.6f, 18.2f, 5.3f, 3.37f);
+            NorthCourtWing(wood, 69.5f, -6.4f, 11.8f, 4.4f, 2.92f);
             Flush(court);
             // The trees nearest the return of the flower wall are red pines in the field photographs.
             // They are built with the forecourt. Taller deciduous crowns remain behind the next wing.
-            AddBoundaryTree(court, new Vector3(37.2f, .04f, 34.5f), 0, 97f, 1.11f, .82f);
-            AddBoundaryTree(court, new Vector3(51.2f, .04f, 42.4f), 2, 220f, 1.02f, .94f);
+            AddBoundaryTree(court, new Vector3(57.2f, .04f, 19.5f), 0, 97f, 1.11f, .82f);
+            AddBoundaryTree(court, new Vector3(76.2f, .04f, 8.4f), 2, 220f, 1.02f, .94f);
         }
 
         private void NorthCourtWing(Material timber, float x, float z, float length, float depth, float eaves)
@@ -46,12 +46,20 @@ namespace Unhyeongung.Tycoon
             }
             Box(timber, x, eaves - .20f, z, length + .87f, .23f, depth + .94f);
 
+            TiledGableRoof(x, z, length, depth, eaves, timber);
+        }
+
+        private void TiledGableRoof(float x, float z, float length, float depth, float eaves, Material timber)
+        {
             // Fluted roof planes rise at the tips and flatten towards the outer eave.
             float run = (depth + 1.68f) / 2f;
             float rise = run * .55f;
             float halfLength = length * .5f + .88f;
             int segments = 2 * Mathf.RoundToInt(halfLength * 2f / .26f);
             var tiles = SurfaceFor(slate, snowRoof: true);
+            var edge = SurfaceFor(slate);
+            var soffit = SurfaceFor(timber);
+            const float thickness = .14f;
             for (int col = 0; col < segments; col++)
             {
                 float from = col * 2f / segments - 1f;
@@ -63,38 +71,44 @@ namespace Unhyeongung.Tycoon
                     var b = Point(from, (row + 1) / 3f, side, col);
                     var c = Point(to, (row + 1) / 3f, side, col + 1);
                     var d = Point(to, row / 3f, side, col + 1);
-                    if (side < 0) tiles.Face(a, b, c, d, 1);
-                    else tiles.Face(d, c, b, a, 1);
-                    if (row != 0) continue;
-                    Vector3 underside = Vector3.down * .14f;
-                    if (side < 0) tiles.Face(a, d, d + underside, a + underside, 2);
-                    else tiles.Face(d, a, a + underside, d + underside, 2);
+                    tiles.FaceToward(Vector3.up, a, b, c, d, 1);
+                    // The boards follow the curved roof, below the ridges of the individual tiles.
+                    var leftDrop = Vector3.down * (thickness + Flute(col));
+                    var rightDrop = Vector3.down * (thickness + Flute(col + 1));
+                    var lowerA = a + leftDrop; var lowerB = b + leftDrop;
+                    var lowerC = c + rightDrop; var lowerD = d + rightDrop;
+                    soffit.FaceToward(Vector3.down, lowerA, lowerB, lowerC, lowerD, 1);
+                    if (row == 0) edge.FaceToward(Vector3.forward * side, a, d, lowerD, lowerA, 2);
+
+                    if (col == 0) CloseGable(-1, side, a, b, lowerA, lowerB);
+                    if (col == segments - 1) CloseGable(1, side, d, c, lowerD, lowerC);
                 }
             }
-            for (int end = -1; end <= 1; end += 2)
-            {
-                var a = Point(end, 0f, -1, 0);
-                var b = Point(end, 1f, 1, 0);
-                var c = Point(end, 0f, 1, 0);
-                if (end > 0) tiles.Triangle(a, b, c, 0);
-                else tiles.Triangle(c, b, a, 0);
-            }
             Box(slate, x, eaves + rise, z, length + .47f, .22f, .31f, snowRoof: true);
+
+            void CloseGable(int end, int side, Vector3 topA, Vector3 topB, Vector3 lowerA, Vector3 lowerB)
+            {
+                edge.FaceToward(Vector3.right * end, topA, topB, lowerB, lowerA, 0);
+                var baseCenter = new Vector3(x + end * halfLength, eaves + .23f - thickness, z);
+                if (end * side < 0) edge.Triangle(lowerA, lowerB, baseCenter, 0);
+                else edge.Triangle(baseCenter, lowerB, lowerA, 0);
+            }
+
+            static float Flute(int col) => (col % 2) * .063f;
 
             Vector3 Point(float across, float slope, int side, int col)
             {
                 float curl = .23f * Mathf.Pow(Mathf.Abs(across), 5f) * (1f - slope);
-                float flute = (col % 2) * .063f;
                 return new Vector3(x + across * (halfLength - .64f * slope),
-                    eaves + rise * slope * slope + curl + flute, z + side * run * (1f - slope));
+                    eaves + rise * slope * slope + curl + Flute(col), z + side * run * (1f - slope));
             }
         }
 
         private void BuildGyeDongOffice()
         {
             // Across Yulgok-ro, behind the lower Unni-dong blocks.
-            Vector3 p = gate + Bearing(14f) * 150f;
-            var office = Group("Hyundai Building");
+            Vector3 p = gate + Bearing(14f) * 270f;
+            var office = StreetGroup("Hyundai Building");
             const float width = 39f, depth = 17f, storey = 2.88f;
             float height = 15 * storey;
             var limestone = Material(granite.shader, "Gye-dong pale limestone", "#F5EDD9", smoothness:.15f);
@@ -163,7 +177,7 @@ namespace Unhyeongung.Tycoon
         private void BuildYulgokLowRoofs()
         {
             // Two staggered lanes of Unni-dong rooftops seen over Irodang's northeast wall.
-            var lane = Group("Unni-dong low roofs below INNO88");
+            var lane = StreetGroup("Unni-dong low roofs below INNO88");
             LaneBuilding(86.2f, 46.4f, 10.4f, 12.8f, 2, masonry, slate, true);
             LaneBuilding(94.8f, 32.7f, 12.7f, 11.5f, 3, lightStone, metal, false);
             LaneBuilding(88.3f, 17.9f, 10.2f, 13.5f, 2, brick, greenRoof, false);
@@ -210,7 +224,7 @@ namespace Unhyeongung.Tycoon
         {
             // Contemporary glass frontage and pale framing above the roofs on the 60째 sightline.
             Vector3 p = gate + Bearing(60f) * 141f;
-            var office = Group("INNO88 Tower on Yulgok-ro");
+            var office = StreetGroup("INNO88 Tower on Yulgok-ro");
             const float width = 24f, depth = 15.3f, storey = 2.26f;
             const float height = storey * 13f;
             Box(shadedGlass, p.x, .0f, p.z, width, height, depth);
@@ -228,7 +242,7 @@ namespace Unhyeongung.Tycoon
         private void BuildCentralTemple()
         {
             // Set back behind Suun Hall. The axial tower peeks out towards the end of the block.
-            var temple = Group("Cheondogyo Central Great Temple behind Suun Hall");
+            var temple = StreetGroup("Cheondogyo Central Great Temple behind Suun Hall");
             const float x = -145f, z = -59.6f, east = x + 11f;
             Box(granite, x, 0f, z, 23f, .75f, 14.9f);
             Box(brick, x, .75f, z, 22f, 8.8f, 14.2f);

@@ -47,8 +47,8 @@ namespace Unhyeongung.Tycoon
 
             areas = new[]
             {
-                new Capture("Samil-daero reflections", new Vector3(-61f, 7.1f, 13f),
-                    new Bounds(new Vector3(-65f, 18f, 13f), new Vector3(130f, 68f, 222f)),
+                new Capture("Samil-daero reflections", TycoonSitePlan.StreetPoint(new Vector3(-61f, 7.1f, 13f)),
+                    new Bounds(TycoonSitePlan.StreetPoint(new Vector3(-65f, 18f, 13f)), new Vector3(222f, 68f, 130f)),
                     256, glass, shadedGlass, entranceGlass),
                 new Capture("Courtyard reflections", new Vector3(28f, 6.4f, -28f),
                     new Bounds(new Vector3(29f, 15f, -42f), new Vector3(144f, 50f, 190f)),

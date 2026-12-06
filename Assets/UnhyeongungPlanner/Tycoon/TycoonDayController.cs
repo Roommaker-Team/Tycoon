@@ -77,7 +77,9 @@ namespace Unhyeongung.Tycoon
 
             var body = new GameObject("Tycoon Player") { layer = 2 }; // Ignore Raycast
             body.transform.SetParent(transform, false);
-            body.transform.position = street != null ? TycoonStreet.Arrival : playerStart;
+            var entrance = new Pose(playerStart, Quaternion.Euler(0f, startYaw, 0f));
+            var arrival = street != null ? street.StoneWallArrival(entrance.rotation) : entrance;
+            body.transform.position = arrival.position;
             player = body.AddComponent<CharacterController>();
             player.height = StandingHeight;
             player.radius = 0.24f;
@@ -85,7 +87,7 @@ namespace Unhyeongung.Tycoon
             player.stepOffset = stepHeight;
             player.skinWidth = 0.035f;
             player.minMoveDistance = 0f;
-            yaw = street != null ? 90f : startYaw;
+            yaw = arrival.rotation.eulerAngles.y;
             street?.Tick(body.transform.position, 0f, immediate: true);
             ApplyFirstPersonView();
         }

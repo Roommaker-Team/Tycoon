@@ -270,6 +270,10 @@ namespace Unhyeongung.Tycoon
                 var towardWall = Vector3.ProjectOnPlane(-hit.normal, Vector3.up).normalized;
                 if (RaycastWall(origin, towardWall, hit.distance, out var direct)) hit = direct;
 
+                // Gather leaves at the foot of a wall whose stone plinth projects past the plaster.
+                if (RaycastWall(point + Vector3.up * .16f, towardWall, hit.distance, out var footing) &&
+                    Vector3.Dot(footing.normal, hit.normal) > .8f) hit = footing;
+
                 var normal = Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized;
                 var besideWall = new Vector3(hit.point.x, point.y, hit.point.z) + normal * TycoonLeafPatch.WallClearance;
                 if (Vector3.Dot(origin - hit.point, normal) <= TycoonLeafPatch.WallClearance ||
@@ -290,6 +294,9 @@ namespace Unhyeongung.Tycoon
                     QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.normal.y) > .55f) return false;
             for (var part = hit.collider.transform; part != null; part = part.parent)
                 if (part.name == "Estate Perimeter" || part.name == TycoonStreetGeometry.RetainingWallColliderName ||
+                    part.name == "Frontage wall section" ||
+                    (part.parent != null && part.parent.name == "Samil-daero main gate" &&
+                    (part.name == "North gatehouse wing" || part.name == "South gatehouse wing")) ||
                     part.name.IndexOf("_Damjang_", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;
         }
