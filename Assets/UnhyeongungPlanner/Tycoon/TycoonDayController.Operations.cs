@@ -238,7 +238,7 @@ namespace Unhyeongung.Tycoon
         {
             var summary = Phase switch
             {
-                DayPhase.BeforeOpening => $"잔액 {operations.Cash:N0}원  ·  기본 물품 {operations.InstalledBasics}/{operations.RequiredCount}  ·  청소 {cleaning.TaskCount}건",
+                DayPhase.BeforeOpening => PreparationSummary(),
                 DayPhase.Open => $"대기 {visitors.QueueCount}명  ·  입장 {operations.Admitted}/{operations.OpeningDemand}명  ·  청소 {cleaning.TaskCount}건",
                 DayPhase.Closing => $"퇴장 대기 {visitors.InsideCount}명  ·  마지막 손님 퇴장 후 정산",
                 _ => $"입장 {operations.Admitted}명  ·  잔액 {operations.Cash:N0}원  ·  청소 {cleaning.TaskCount}건"
@@ -246,6 +246,17 @@ namespace Unhyeongung.Tycoon
             if (visitors.IncidentCount > 0) summary += $"  ·  노안당 관람 안내 {visitors.IncidentCount}건";
             if (roof.IsDamaged) summary += "  ·  노안당 기와 파손";
             return summary;
+        }
+
+        private string PreparationSummary()
+        {
+            int installed = operations.InstalledBasics;
+            string summary = $"잔액 {operations.Cash:N0}원  ·  기본 물품 {installed}/{operations.RequiredCount}  ·  청소 {cleaning.TaskCount}건";
+            if (Day != 1 || IsInPlacement || operationsUI.Visible) return summary;
+
+            return summary + (installed < operations.RequiredCount
+                ? "  ·  B로 현장 상점을 열어 필수품을 구매하고 배치하세요."
+                : "  ·  정문을 바라보고 E로 개장하세요.");
         }
 
         private void UpdateBinRange()
