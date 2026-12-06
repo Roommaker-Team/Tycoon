@@ -79,10 +79,20 @@ namespace Unhyeongung.Tycoon
         private float untilNextLitter;
         private bool slippersStocked;
 
-        public int TaskCount => jobs.Count + leafTaskCount + snow.PendingCount;
+        private int FloorTaskCount => jobs.Count + leafTaskCount + snow.PendingCount;
+        public int TaskCount
+        {
+            get
+            {
+                int count = FloorTaskCount;
+                foreach (var bin in binLoads)
+                    if (bin.Key != null && !bin.Key.IsPreview && bin.Value >= BinCapacity) count++;
+                return count;
+            }
+        }
         public bool IsSnowing => snow.IsSnowing;
         public string MorningBriefing { get; private set; }
-        private bool HasRoomForTask => TaskCount + litterDrops.Count < Mathf.Max(1, config.MaxCleaningTasks);
+        private bool HasRoomForTask => FloorTaskCount + litterDrops.Count < Mathf.Max(1, config.MaxCleaningTasks);
 
         public TycoonCleaning(TycoonOperationConfig config, TycoonOperations operations, PlacementController placement, Transform parent, Transform camera)
         {

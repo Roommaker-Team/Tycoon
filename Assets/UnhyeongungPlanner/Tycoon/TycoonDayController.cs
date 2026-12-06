@@ -131,12 +131,12 @@ namespace Unhyeongung.Tycoon
                 return;
             }
 
-            if (keys != null && keys.gKey.wasPressedThisFrame && Phase != DayPhase.Closing)
+            if (keys != null && keys.gKey.wasPressedThisFrame)
                 cleaning.ToggleBroom();
             MoveAndLook(keys, mouse, Time.deltaTime);
             bool interact = keys != null && keys.eKey.wasPressedThisFrame;
             bool admit = keys != null && keys.fKey.wasPressedThisFrame;
-            if (!TryAimedInteraction(interact, admit, out var interaction) && Phase != DayPhase.Closing)
+            if (!TryAimedInteraction(interact, admit, out var interaction))
             {
                 var forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
                 interaction = cleaning.NearbyWork(player.transform.position, forward, interact);

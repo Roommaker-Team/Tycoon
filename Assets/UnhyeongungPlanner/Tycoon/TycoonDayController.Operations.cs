@@ -80,8 +80,8 @@ namespace Unhyeongung.Tycoon
             cleaning.Tick(delta, Phase == DayPhase.Open);
             if (winterLandscape.Tick(delta)) street?.RefreshReflections();
             street?.Tick(player.transform.position, delta);
-            cleaning.TickPlayerWork(delta, Phase != DayPhase.Closing && !IsInPlacement &&
-                !operationsUI.Visible && Cursor.lockState == CursorLockMode.Locked, interactionDistance);
+            cleaning.TickPlayerWork(delta, !IsInPlacement && !operationsUI.Visible &&
+                Cursor.lockState == CursorLockMode.Locked, interactionDistance);
             if (Phase == DayPhase.Open) staff.Tick(delta);
             if (Phase == DayPhase.Closing && visitors.InsideCount == 0) FinishClosing();
         }
