@@ -70,6 +70,18 @@ namespace Unhyeongung.Tycoon
 
         public BoxCollider Target { get; }
         public Vector3 Point { get; private set; }
+        public Vector3 GuidanceAnchor
+        {
+            get
+            {
+                if (renderer.enabled)
+                {
+                    var bounds = renderer.bounds;
+                    if (bounds.size.sqrMagnitude > 0f) return bounds.center;
+                }
+                return sack != null && sack.Root.gameObject.activeSelf ? sack.Root.position : root.position;
+            }
+        }
         public Vector3 WallPoint { get; }
         public Vector3 WallNormal { get; }
         public bool AtWall { get; private set; }

@@ -13,12 +13,17 @@ namespace Unhyeongung.Tycoon
         internal readonly struct GuidanceTarget
         {
             public readonly Vector3 Point;
+            public readonly Vector3 Anchor;
             public readonly string Label;
             public readonly ulong Id;
 
             public GuidanceTarget(Object source, Vector3 point, string label)
+                : this(source, point, label, point) { }
+
+            public GuidanceTarget(Object source, Vector3 point, string label, Vector3 anchor)
             {
                 Point = point;
+                Anchor = anchor;
                 Label = label;
                 Id = EntityId.ToULong(source.GetEntityId());
             }
@@ -554,13 +559,19 @@ namespace Unhyeongung.Tycoon
             {
                 var patch = site.Patch;
                 if (patch != null && patch.Target != null && patch.Target.enabled && patch.Target.gameObject.activeInHierarchy)
-                    targets.Add(new GuidanceTarget(patch.Target, patch.Target.transform.position, patch.AtWall ? "낙엽 더미" : "낙엽"));
+                    targets.Add(new GuidanceTarget(patch.Target, patch.Target.transform.position,
+                        patch.AtWall ? "낙엽 더미" : "낙엽", patch.GuidanceAnchor));
             }
             foreach (var entry in binLoads)
             {
                 var bin = entry.Key;
                 if (entry.Value >= BinCapacity && bin != null && !bin.IsPreview && bin.gameObject.activeInHierarchy)
-                    targets.Add(new GuidanceTarget(bin, bin.transform.TransformPoint(bin.Definition.PivotToBase), "가득 찬 쓰레기통"));
+                {
+                    var bottom = bin.Definition.PivotToBase;
+                    var center = bottom + Vector3.up * (bin.Definition.Footprint.y * .5f);
+                    targets.Add(new GuidanceTarget(bin, bin.transform.TransformPoint(bottom),
+                        "가득 찬 쓰레기통", bin.transform.TransformPoint(center)));
+                }
             }
             snow.AppendGuidanceTargets(targets);
         }

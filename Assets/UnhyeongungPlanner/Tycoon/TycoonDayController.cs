@@ -398,7 +398,7 @@ namespace Unhyeongung.Tycoon
                 cleaning.CollectGuidanceTargets(guidanceTargets);
             else
                 guidanceTargets.Clear();
-            hud.ShowGuidance(guidanceTargets, player.transform.position, yaw);
+            hud.ShowGuidance(guidanceTargets, player.transform.position, yaw, worldCamera);
         }
 
         private void OnDisable()

@@ -51,11 +51,11 @@ namespace Unhyeongung.Tycoon
             plate.raycastTarget = false;
             backdrop.SetActive(false);
 
-            compass = new TycoonCleanupCompass(canvasRoot.transform, font);
+            compass = new TycoonCleanupCompass(canvasRoot.transform, font, prompt);
         }
 
-        public void ShowGuidance(List<TycoonCleaning.GuidanceTarget> targets, Vector3 feet, float yaw)
-            => compass.Show(targets, feet, yaw);
+        public void ShowGuidance(List<TycoonCleaning.GuidanceTarget> targets, Vector3 feet, float yaw, Camera view)
+            => compass.Show(targets, feet, yaw, view);
 
         public void Show(int day, TycoonDayController.DayPhase phase, int seconds, bool placement, bool locked, bool modal, string overview, string deliveryStatus, string briefing, string action, bool snowy)
         {
