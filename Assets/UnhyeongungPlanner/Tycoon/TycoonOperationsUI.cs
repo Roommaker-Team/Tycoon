@@ -126,7 +126,7 @@ namespace Unhyeongung.Tycoon
             resumeButton = Button(pausePanel, "계속하기", 0f, 48f, 275f, () => resumeGame());
             Button(pausePanel, "게임 저장", 0f, -4f, 275f, () => saveGame());
             loadButton = Button(pausePanel, "저장한 게임 불러오기", 0f, -56f, 275f, () => loadGame());
-            Button(pausePanel, "제목 화면으로", 0f, -108f, 275f, () => returnToTitle());
+            Button(pausePanel, "시작 화면으로", 0f, -108f, 275f, () => returnToTitle());
             pauseMessage = Text(pausePanel, "", 0f, -172f, 424f, 56f, 15f, Muted);
             Hide();
         }

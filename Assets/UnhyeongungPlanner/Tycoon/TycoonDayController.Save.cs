@@ -119,7 +119,7 @@ namespace Unhyeongung.Tycoon
             if (!confirmTitle)
             {
                 confirmTitle = true;
-                operationsUI.SetPauseMessage("저장 이후 진행을 끝낼까요? 제목 화면으로를 한 번 더 누르세요.");
+                operationsUI.SetPauseMessage("저장 이후 진행을 끝낼까요? ‘시작 화면으로’ 버튼을 한 번 더 누르세요.");
                 return;
             }
             TycoonSaveFile.Pending = TycoonSaveFile.ReturnPoint = null;
